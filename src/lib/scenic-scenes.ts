@@ -25,6 +25,7 @@ export interface ScenicSceneConfig {
   posterUrl: string;
   frameDir: string;
   videoSrc?: string;
+  ambientVideoSrc?: string;
   getFramePath: (index: number) => string;
   lightPosterBg: string;
   darkPosterBg: string;
@@ -191,6 +192,7 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     reducedFrameIndex: 119,
     posterUrl: "/media/nile_canal/poster_21_nile_canal.jpg",
     frameDir: NILE_CANAL_FRAME_DIR,
+    ambientVideoSrc: "/media/nile_canal/ambient_loop.mp4",
     getFramePath: getNileCanalFramePath,
     lightPosterBg: "#dfe8e2",
     darkPosterBg: "#0f1716",

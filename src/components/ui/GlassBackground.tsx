@@ -162,6 +162,7 @@ export default function GlassBackground({
             showSkyHalo={activeScene.showSkyHalo}
             pingPong={activeScene.pingPong}
             seamlessLoop={activeScene.seamlessLoop}
+            ambientVideoSrc={activeScene.ambientVideoSrc}
             isDark={appearance.isDark}
           />
         )

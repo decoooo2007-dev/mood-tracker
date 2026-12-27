@@ -42,6 +42,15 @@ export default function ScenicVideoCanvas({
     const video = videoRef.current;
     if (!video) return;
 
+    // Fix known React bug: explicitly set muted/defaultMuted/playsInline DOM properties
+    // before play() so Chrome/Safari/Edge never silently block autoplay.
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.loop = mode === "ambient";
+
     const hasMatchMedia = typeof window.matchMedia === "function";
     const prefersReduced =
       hasMatchMedia &&
@@ -53,12 +62,14 @@ export default function ScenicVideoCanvas({
     }
 
     if (mode === "ambient") {
+      let cancelled = false;
       const startPlayback = () => {
-        if (document.hidden) return;
+        if (cancelled || document.hidden) return;
+        video.muted = true;
         const p = video.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
-            // Autoplay fallback gracefully keeps poster visible
+            // Autoplay fallback retries on canplay / first user gesture
           });
         }
       };
@@ -71,10 +82,24 @@ export default function ScenicVideoCanvas({
         }
       };
 
+      const handleGesture = () => {
+        startPlayback();
+      };
+
       startPlayback();
+      video.addEventListener("loadeddata", startPlayback);
+      video.addEventListener("canplay", startPlayback);
       document.addEventListener("visibilitychange", handleVisibility);
+      window.addEventListener("pointerdown", handleGesture, { once: true, passive: true });
+      window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
+
       return () => {
+        cancelled = true;
+        video.removeEventListener("loadeddata", startPlayback);
+        video.removeEventListener("canplay", startPlayback);
         document.removeEventListener("visibilitychange", handleVisibility);
+        window.removeEventListener("pointerdown", handleGesture);
+        window.removeEventListener("touchstart", handleGesture);
         video.pause();
       };
     }

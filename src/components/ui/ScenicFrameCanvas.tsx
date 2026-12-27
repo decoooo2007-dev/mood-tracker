@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   computeScenicTargetFrameFromScroll,
   SCENIC_DEFAULT_LERP_FACTOR,
@@ -23,6 +23,7 @@ export interface ScenicFrameCanvasProps {
   darkPosterBg?: string;
   pingPong?: boolean;
   seamlessLoop?: boolean;
+  ambientVideoSrc?: string;
   pixelsPerFrame?: number;
   lerpFactor?: number;
   maxStepPerRaf?: number;
@@ -114,13 +115,77 @@ export default function ScenicFrameCanvas({
   darkPosterBg = "#0a1924",
   pingPong = false,
   seamlessLoop = false,
+  ambientVideoSrc,
   pixelsPerFrame = SCENIC_PIXELS_PER_FRAME,
   lerpFactor = SCENIC_DEFAULT_LERP_FACTOR,
   maxStepPerRaf = SCENIC_DEFAULT_MAX_STEP_PER_RAF,
 }: ScenicFrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [useAmbientFallback, setUseAmbientFallback] = useState(false);
+
+  // Detect unscrollable pages (/feedback, /login, /offline) and switch cleanly
+  // to continuous ambient loop when the scene provides ambientVideoSrc
+  useEffect(() => {
+    if (!ambientVideoSrc) {
+      setUseAmbientFallback(false);
+      return;
+    }
+    const updateScrollable = () => {
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      setUseAmbientFallback(maxScroll <= 4);
+    };
+    updateScrollable();
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(updateScrollable)
+        : null;
+    ro?.observe(document.documentElement);
+    window.addEventListener("resize", updateScrollable, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", updateScrollable);
+    };
+  }, [ambientVideoSrc]);
 
   useEffect(() => {
+    if (!useAmbientFallback || !ambientVideoSrc) return;
+    const video = ambientVideoRef.current;
+    if (!video) return;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.loop = true;
+
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      video.pause();
+      return;
+    }
+
+    const start = () => {
+      if (document.hidden) return;
+      video.muted = true;
+      const p = video.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    };
+    start();
+    video.addEventListener("canplay", start);
+    return () => {
+      video.removeEventListener("canplay", start);
+      video.pause();
+    };
+  }, [useAmbientFallback, ambientVideoSrc]);
+
+  useEffect(() => {
+    if (useAmbientFallback) return;
     const canvas = canvasRef.current;
     if (!canvas || totalFrames <= 0) return;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -466,6 +531,7 @@ export default function ScenicFrameCanvas({
       queue.length = 0;
     };
   }, [
+    useAmbientFallback,
     totalFrames,
     reducedFrameIndex,
     posterUrl,
@@ -496,13 +562,29 @@ export default function ScenicFrameCanvas({
         />
       </div>
 
-      {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
-        style={{ transform: "translateZ(0)" }}
-      />
+      {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas OR Ambient Fallback on Unscrollable Pages */}
+      {useAmbientFallback && ambientVideoSrc ? (
+        <video
+          ref={ambientVideoRef}
+          src={ambientVideoSrc}
+          poster={posterUrl}
+          muted
+          playsInline
+          autoPlay
+          loop
+          preload="auto"
+          aria-hidden="true"
+          className="fixed inset-0 w-full h-[100dvh] object-cover z-0 pointer-events-none"
+          style={{ transform: "translateZ(0)" }}
+        />
+      ) : (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
+          style={{ transform: "translateZ(0)" }}
+        />
+      )}
 
       {/* Atmosphere Veil */}
       <div
