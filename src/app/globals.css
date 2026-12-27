@@ -3,43 +3,43 @@
 :root {
   --font-sans: var(--font-jakarta), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Default Palette (Sunlit Terrace — Light Mode) */
-  --bg-primary: #cde4ef;
-  --bg-secondary: #eef7fa;
-  --bg-card: rgba(255, 255, 255, 0.84);
-  --bg-card-base: rgba(255, 255, 255, 0.84);
-  --text-primary: #0f3142;
-  --text-secondary: #2a5366;
-  --text-tertiary: #4b7283;
-  --border-color: rgba(255, 255, 255, 0.94);
+  /* Default Palette (Mashrabiya Arcade & Fountain — Light Mode) */
+  --bg-primary: #e8decb;
+  --bg-secondary: #f1e9da;
+  --bg-card: rgba(255, 252, 246, 0.86);
+  --bg-card-base: rgba(255, 252, 246, 0.86);
+  --text-primary: #231c14;
+  --text-secondary: #524436;
+  --text-tertiary: #756555;
+  --border-color: rgba(255, 252, 246, 0.94);
 
-  --accent-from: #198a96;
-  --accent-via: #168572;
-  --accent-to: #d46b5a;
-  --accent-solid: #198a96;
-  --accent-soft: rgba(25, 138, 150, 0.12);
-  --accent-border: rgba(25, 138, 150, 0.30);
-  --accent-text: #0f3142;
+  --accent-from: #0f6e6e;
+  --accent-via: #165e63;
+  --accent-to: #b07b38;
+  --accent-solid: #0f6e6e;
+  --accent-soft: rgba(15, 110, 110, 0.12);
+  --accent-border: rgba(15, 110, 110, 0.30);
+  --accent-text: #231c14;
 
-  --chart-stroke: #198a96;
-  --chart-dot: #d46b5a;
+  --chart-stroke: #0f6e6e;
+  --chart-dot: #b07b38;
 
-  --bg-gradient-start: #d9ecf5;
-  --bg-gradient-mid: #eef7fa;
-  --bg-gradient-end: #f6efe4;
-  --blob-1: rgba(25, 138, 150, 0.18);
-  --blob-2: rgba(22, 133, 114, 0.14);
-  --blob-3: rgba(212, 107, 90, 0.12);
+  --bg-gradient-start: #f1e9da;
+  --bg-gradient-mid: #e8decb;
+  --bg-gradient-end: #ddd0b8;
+  --blob-1: rgba(15, 110, 110, 0.14);
+  --blob-2: rgba(176, 123, 56, 0.14);
+  --blob-3: rgba(22, 94, 99, 0.10);
 
   --spotlight-color: rgba(255, 255, 255, 0.96);
   --spotlight-size: 520px;
-  --card-shadow: 0 22px 54px -22px rgba(15, 49, 66, 0.18), 0 4px 14px -4px rgba(15, 49, 66, 0.06);
+  --card-shadow: 0 22px 54px -22px rgba(35, 28, 20, 0.18), 0 4px 14px -4px rgba(35, 28, 20, 0.06);
   --rim-top: rgba(255, 255, 255, 0.55);
   --rim-left: rgba(255, 255, 255, 0.25);
 
-  --well-bg: rgba(242, 250, 252, 0.82);
-  --well-border: rgba(15, 49, 66, 0.12);
-  --mood-glow: rgba(25, 138, 150, 0.12);
+  --well-bg: rgba(244, 237, 225, 0.84);
+  --well-border: rgba(35, 28, 20, 0.12);
+  --mood-glow: rgba(15, 110, 110, 0.12);
 
   --card-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --mouse-x: 50%;
@@ -47,74 +47,74 @@
 }
 
 .dark {
-  --bg-primary: #0a1924;
-  --bg-secondary: #0f2838;
-  --bg-card: rgba(12, 30, 44, 0.72);
-  --bg-card-base: rgba(12, 30, 44, 0.72);
+  --bg-primary: #16120e;
+  --bg-secondary: #1b1510;
+  --bg-card: rgba(22, 18, 14, 0.76);
+  --bg-card-base: rgba(22, 18, 14, 0.76);
   --text-primary: #FFFFFF;
   --text-secondary: rgba(255, 255, 255, 0.72);
   --text-tertiary: rgba(255, 255, 255, 0.50);
   --border-color: rgba(255, 255, 255, 0.22);
 
-  --accent-from: #22a6b3;
-  --accent-via: #1ba38d;
-  --accent-to: #e07a68;
-  --accent-solid: #22a6b3;
-  --accent-soft: rgba(34, 166, 179, 0.22);
-  --accent-border: rgba(56, 189, 198, 0.44);
-  --accent-text: #cdeff2;
+  --accent-from: #259696;
+  --accent-via: #1e8086;
+  --accent-to: #cf964c;
+  --accent-solid: #259696;
+  --accent-soft: rgba(37, 150, 150, 0.22);
+  --accent-border: rgba(77, 186, 186, 0.42);
+  --accent-text: #ede5d8;
 
-  --chart-stroke: #38BDF8;
-  --chart-dot: #E07A68;
+  --chart-stroke: #4dbaba;
+  --chart-dot: #cf964c;
 
-  --bg-gradient-start: #091822;
-  --bg-gradient-mid: #0f2838;
-  --bg-gradient-end: #152b34;
-  --blob-1: rgba(34, 166, 179, 0.24);
-  --blob-2: rgba(27, 163, 141, 0.20);
-  --blob-3: rgba(224, 122, 104, 0.16);
+  --bg-gradient-start: #120e0b;
+  --bg-gradient-mid: #1b1510;
+  --bg-gradient-end: #221a13;
+  --blob-1: rgba(37, 150, 150, 0.18);
+  --blob-2: rgba(207, 150, 76, 0.16);
+  --blob-3: rgba(30, 128, 134, 0.14);
 
   --spotlight-color: rgba(255, 255, 255, 0.18);
   --card-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.50);
-  --well-bg: rgba(8, 10, 20, 0.42);
-  --well-border: rgba(255, 255, 255, 0.14);
-  --mood-glow: rgba(34, 166, 179, 0.22);
+  --well-bg: rgba(14, 11, 8, 0.56);
+  --well-border: rgba(237, 229, 216, 0.14);
+  --mood-glow: rgba(37, 150, 150, 0.22);
 }
 
 .light {
-  /* Light Mode Defaults (Sunlit Terrace — Coastal Glass) */
-  --bg-primary: #cde4ef;
-  --bg-secondary: #eef7fa;
-  --bg-card: rgba(255, 255, 255, 0.84);
-  --bg-card-base: rgba(255, 255, 255, 0.84);
-  --text-primary: #0f3142;
-  --text-secondary: #2a5366;
-  --text-tertiary: #4b7283;
-  --border-color: rgba(255, 255, 255, 0.94);
+  /* Light Mode Defaults (Mashrabiya Arcade & Fountain — Warm Courtyard Glass) */
+  --bg-primary: #e8decb;
+  --bg-secondary: #f1e9da;
+  --bg-card: rgba(255, 252, 246, 0.86);
+  --bg-card-base: rgba(255, 252, 246, 0.86);
+  --text-primary: #231c14;
+  --text-secondary: #524436;
+  --text-tertiary: #756555;
+  --border-color: rgba(255, 252, 246, 0.94);
 
-  --accent-from: #198a96;
-  --accent-via: #168572;
-  --accent-to: #d46b5a;
-  --accent-solid: #198a96;
-  --accent-soft: rgba(25, 138, 150, 0.12);
-  --accent-border: rgba(25, 138, 150, 0.30);
-  --accent-text: #0f3142;
+  --accent-from: #0f6e6e;
+  --accent-via: #165e63;
+  --accent-to: #b07b38;
+  --accent-solid: #0f6e6e;
+  --accent-soft: rgba(15, 110, 110, 0.12);
+  --accent-border: rgba(15, 110, 110, 0.30);
+  --accent-text: #231c14;
 
-  --chart-stroke: #198a96;
-  --chart-dot: #d46b5a;
+  --chart-stroke: #0f6e6e;
+  --chart-dot: #b07b38;
 
-  --bg-gradient-start: #d9ecf5;
-  --bg-gradient-mid: #eef7fa;
-  --bg-gradient-end: #f6efe4;
-  --blob-1: rgba(25, 138, 150, 0.18);
-  --blob-2: rgba(22, 133, 114, 0.14);
-  --blob-3: rgba(212, 107, 90, 0.12);
+  --bg-gradient-start: #f1e9da;
+  --bg-gradient-mid: #e8decb;
+  --bg-gradient-end: #ddd0b8;
+  --blob-1: rgba(15, 110, 110, 0.14);
+  --blob-2: rgba(176, 123, 56, 0.14);
+  --blob-3: rgba(22, 94, 99, 0.10);
 
   --spotlight-color: rgba(255, 255, 255, 0.96);
-  --card-shadow: 0 22px 54px -22px rgba(15, 49, 66, 0.18), 0 4px 14px -4px rgba(15, 49, 66, 0.06);
-  --well-bg: rgba(242, 250, 252, 0.82);
-  --well-border: rgba(15, 49, 66, 0.12);
-  --mood-glow: rgba(25, 138, 150, 0.12);
+  --card-shadow: 0 22px 54px -22px rgba(35, 28, 20, 0.18), 0 4px 14px -4px rgba(35, 28, 20, 0.06);
+  --well-bg: rgba(244, 237, 225, 0.84);
+  --well-border: rgba(35, 28, 20, 0.12);
+  --mood-glow: rgba(15, 110, 110, 0.12);
 }
 
 * {
@@ -186,6 +186,89 @@ body {
 
 :root[data-scenic="sunlit-terrace"].light .accent-gradient-btn {
   background: linear-gradient(110deg, #198a96 0%, #168572 100%);
+  color: #ffffff !important;
+}
+
+/* ==================== COURTYARD SCENIC OVERRIDES (MASHRABIYA & TRIPLE ARCHES) ==================== */
+:root[data-scenic="mashrabiya-arcade"].light .glass,
+:root[data-scenic="triple-arches"].light .glass {
+  background: rgba(255, 252, 246, 0.86);
+  border: 1px solid rgba(255, 252, 246, 0.94);
+  box-shadow:
+    0 22px 54px -22px rgba(35, 28, 20, 0.18),
+    0 4px 14px -4px rgba(35, 28, 20, 0.06);
+  backdrop-filter: blur(10px) saturate(1.18);
+  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  transform: translateZ(0);
+}
+
+:root[data-scenic="mashrabiya-arcade"].dark .glass,
+:root[data-scenic="triple-arches"].dark .glass {
+  background: rgba(22, 18, 14, 0.76);
+  border: 1px solid rgba(237, 229, 216, 0.16);
+  backdrop-filter: blur(12px) saturate(1.18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  transform: translateZ(0);
+}
+
+:root[data-scenic="mashrabiya-arcade"].light .glass-strong,
+:root[data-scenic="triple-arches"].light .glass-strong {
+  background: rgba(255, 252, 246, 0.94);
+  border: 1px solid rgba(255, 252, 246, 0.98);
+  box-shadow:
+    0 18px 46px -20px rgba(35, 28, 20, 0.18),
+    0 2px 10px -2px rgba(35, 28, 20, 0.06);
+  backdrop-filter: blur(10px) saturate(1.18);
+  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  transform: translateZ(0);
+}
+
+:root[data-scenic="mashrabiya-arcade"].dark .glass-strong,
+:root[data-scenic="triple-arches"].dark .glass-strong {
+  background: rgba(22, 18, 14, 0.88);
+  border: 1px solid rgba(237, 229, 216, 0.18);
+  backdrop-filter: blur(12px) saturate(1.18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  transform: translateZ(0);
+}
+
+:root[data-scenic="mashrabiya-arcade"].light .glass-modal,
+:root[data-scenic="triple-arches"].light .glass-modal {
+  background: rgba(255, 252, 246, 0.97) !important;
+  border-color: rgba(35, 28, 20, 0.14) !important;
+  box-shadow: 0 26px 64px -18px rgba(35, 28, 20, 0.24) !important;
+  color: #231c14 !important;
+}
+
+:root[data-scenic="mashrabiya-arcade"].dark .glass-modal,
+:root[data-scenic="triple-arches"].dark .glass-modal {
+  background: rgba(20, 16, 12, 0.95) !important;
+  border-color: rgba(237, 229, 216, 0.20) !important;
+  box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.62) !important;
+  color: #ede5d8 !important;
+}
+
+:root[data-scenic="mashrabiya-arcade"].light .recessed-well,
+:root[data-scenic="triple-arches"].light .recessed-well {
+  background: rgba(244, 237, 225, 0.84);
+  border: 1px solid rgba(35, 28, 20, 0.12);
+  box-shadow: inset 0 1px 3px rgba(35, 28, 20, 0.06);
+}
+
+:root[data-scenic="mashrabiya-arcade"].dark .recessed-well,
+:root[data-scenic="triple-arches"].dark .recessed-well {
+  background: rgba(14, 11, 8, 0.56);
+  border: 1px solid rgba(237, 229, 216, 0.14);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.34);
+}
+
+:root[data-scenic="mashrabiya-arcade"].light .accent-gradient-btn {
+  background: linear-gradient(110deg, #0f6e6e 0%, #165e63 100%);
+  color: #ffffff !important;
+}
+
+:root[data-scenic="triple-arches"].light .accent-gradient-btn {
+  background: linear-gradient(110deg, #1c6b78 0%, #145c6b 100%);
   color: #ffffff !important;
 }
 

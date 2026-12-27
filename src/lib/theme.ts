@@ -1,4 +1,5 @@
 import type { MoodType } from "@/types/mood";
+import type { ScenicSceneKey } from "@/lib/scenic-scenes";
 
 export type MoodButtonStyle = "hybrid" | "keycaps" | "orbs";
 export type SpotlightStyle = "classic" | "accent";
@@ -31,11 +32,12 @@ export interface ThemePalette {
   nameAr: string;
   swatch: string;
   isScenicCanvas?: boolean;
+  scenicKey?: ScenicSceneKey;
   dark: PaletteVariant;
   light: PaletteVariant;
 }
 
-export const DEFAULT_PALETTE_ID = 9; // Sunlit Terrace
+export const DEFAULT_PALETTE_ID = 10; // Mashrabiya Arcade & Fountain
 export const DEFAULT_MOOD_STYLE: MoodButtonStyle = "hybrid";
 export const DEFAULT_SPOTLIGHT_STYLE: SpotlightStyle = "classic";
 
@@ -46,11 +48,61 @@ export const MOOD_REACTIVE_STORAGE_KEY = "moodflow-mood-reactive";
 
 export const PALETTES: ThemePalette[] = [
   {
+    id: 10,
+    nameEn: "Mashrabiya Arcade & Fountain",
+    nameAr: "رواق المشربية والنافورة",
+    swatch: "linear-gradient(135deg, #e8decb, #0f6e6e, #b07b38)",
+    isScenicCanvas: true,
+    scenicKey: "mashrabiya-arcade",
+    light: {
+      bgPrimary: "#e8decb",
+      bgStart: "#f1e9da",
+      bgMid: "#e8decb",
+      bgEnd: "#ddd0b8",
+      blob1: "rgba(15, 110, 110, 0.14)",
+      blob2: "rgba(176, 123, 56, 0.14)",
+      blob3: "rgba(22, 94, 99, 0.10)",
+      accentFrom: "#0f6e6e",
+      accentVia: "#165e63",
+      accentTo: "#b07b38",
+      accentSolid: "#0f6e6e",
+      accentSoft: "rgba(15, 110, 110, 0.12)",
+      accentBorder: "rgba(15, 110, 110, 0.30)",
+      accentText: "#231c14",
+      spotPrism: "rgba(15, 110, 110, 0.14)",
+      cardBase: "rgba(255, 252, 246, 0.86)",
+      lightShadow: "rgba(35, 28, 20, 0.16)",
+      chartStroke: "#0f6e6e",
+      chartDot: "#b07b38",
+    },
+    dark: {
+      bgPrimary: "#16120e",
+      bgStart: "#120e0b",
+      bgMid: "#1b1510",
+      bgEnd: "#221a13",
+      blob1: "rgba(37, 150, 150, 0.18)",
+      blob2: "rgba(207, 150, 76, 0.16)",
+      blob3: "rgba(30, 128, 134, 0.14)",
+      accentFrom: "#259696",
+      accentVia: "#1e8086",
+      accentTo: "#cf964c",
+      accentSolid: "#259696",
+      accentSoft: "rgba(37, 150, 150, 0.22)",
+      accentBorder: "rgba(77, 186, 186, 0.42)",
+      accentText: "#ede5d8",
+      spotPrism: "rgba(37, 150, 150, 0.18)",
+      cardBase: "rgba(22, 18, 14, 0.76)",
+      chartStroke: "#4dbaba",
+      chartDot: "#cf964c",
+    },
+  },
+  {
     id: 9,
     nameEn: "Sunlit Terrace",
     nameAr: "شرفة الشمس الساحلية",
     swatch: "linear-gradient(135deg, #cde4ef, #198a96, #d46b5a)",
     isScenicCanvas: true,
+    scenicKey: "sunlit-terrace",
     light: {
       bgPrimary: "#cde4ef",
       bgStart: "#d9ecf5",
@@ -91,6 +143,55 @@ export const PALETTES: ThemePalette[] = [
       cardBase: "rgba(12, 30, 44, 0.72)",
       chartStroke: "#38BDF8",
       chartDot: "#E07A68",
+    },
+  },
+  {
+    id: 11,
+    nameEn: "Triple Arches Courtyard",
+    nameAr: "فناء الأقواس الثلاثة",
+    swatch: "linear-gradient(135deg, #ebe3d4, #1c6b78, #b86b3a)",
+    isScenicCanvas: true,
+    scenicKey: "triple-arches",
+    light: {
+      bgPrimary: "#ebe3d4",
+      bgStart: "#f3ede1",
+      bgMid: "#ebe3d4",
+      bgEnd: "#dfd3bf",
+      blob1: "rgba(28, 107, 120, 0.14)",
+      blob2: "rgba(184, 107, 58, 0.14)",
+      blob3: "rgba(20, 92, 107, 0.10)",
+      accentFrom: "#1c6b78",
+      accentVia: "#145c6b",
+      accentTo: "#b86b3a",
+      accentSolid: "#1c6b78",
+      accentSoft: "rgba(28, 107, 120, 0.12)",
+      accentBorder: "rgba(28, 107, 120, 0.30)",
+      accentText: "#241d15",
+      spotPrism: "rgba(28, 107, 120, 0.14)",
+      cardBase: "rgba(255, 252, 246, 0.86)",
+      lightShadow: "rgba(36, 29, 21, 0.16)",
+      chartStroke: "#1c6b78",
+      chartDot: "#b86b3a",
+    },
+    dark: {
+      bgPrimary: "#15120f",
+      bgStart: "#110e0c",
+      bgMid: "#1a1612",
+      bgEnd: "#221b15",
+      blob1: "rgba(45, 141, 156, 0.18)",
+      blob2: "rgba(212, 134, 83, 0.16)",
+      blob3: "rgba(35, 120, 135, 0.14)",
+      accentFrom: "#2d8d9c",
+      accentVia: "#237887",
+      accentTo: "#d48653",
+      accentSolid: "#2d8d9c",
+      accentSoft: "rgba(45, 141, 156, 0.22)",
+      accentBorder: "rgba(86, 178, 192, 0.42)",
+      accentText: "#efe7da",
+      spotPrism: "rgba(45, 141, 156, 0.18)",
+      cardBase: "rgba(21, 18, 15, 0.76)",
+      chartStroke: "#56b2c0",
+      chartDot: "#d48653",
     },
   },
   {
@@ -580,31 +681,55 @@ export function applyAppearanceTokens(
   root.classList.toggle("light", isLight);
   root.classList.toggle("dark", !isLight);
 
-  if (appearance.paletteId === 9) {
-    root.setAttribute("data-scenic", "sunlit-terrace");
+  if (pal.scenicKey) {
+    root.setAttribute("data-scenic", pal.scenicKey);
   } else {
     root.removeAttribute("data-scenic");
   }
 
-  const isScenicLight = appearance.paletteId === 9 && isLight;
+  const isCoastalLight = pal.scenicKey === "sunlit-terrace" && isLight;
+  const isCourtyardLight =
+    (pal.scenicKey === "mashrabiya-arcade" ||
+      pal.scenicKey === "triple-arches") &&
+    isLight;
 
   root.style.setProperty("--bg-primary", cfg.bgPrimary);
   root.style.setProperty("--bg-card-base", cfg.cardBase);
   root.style.setProperty(
     "--text-primary",
-    isScenicLight ? "#0f3142" : isLight ? "#0F172A" : "#FFFFFF"
+    isCourtyardLight
+      ? "#231c14"
+      : isCoastalLight
+      ? "#0f3142"
+      : isLight
+      ? "#0F172A"
+      : "#FFFFFF"
   );
   root.style.setProperty(
     "--text-secondary",
-    isScenicLight ? "#2a5366" : isLight ? "#334155" : "rgba(255, 255, 255, 0.72)"
+    isCourtyardLight
+      ? "#524436"
+      : isCoastalLight
+      ? "#2a5366"
+      : isLight
+      ? "#334155"
+      : "rgba(255, 255, 255, 0.72)"
   );
   root.style.setProperty(
     "--text-tertiary",
-    isScenicLight ? "#4b7283" : isLight ? "#64748B" : "rgba(255, 255, 255, 0.50)"
+    isCourtyardLight
+      ? "#756555"
+      : isCoastalLight
+      ? "#4b7283"
+      : isLight
+      ? "#64748B"
+      : "rgba(255, 255, 255, 0.50)"
   );
   root.style.setProperty(
     "--border-color",
-    isScenicLight
+    isCourtyardLight
+      ? "rgba(255, 252, 246, 0.94)"
+      : isCoastalLight
       ? "rgba(255, 255, 255, 0.94)"
       : isLight
       ? "rgba(255, 255, 255, 0.90)"

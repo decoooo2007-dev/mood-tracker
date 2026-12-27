@@ -923,16 +923,34 @@ describe("Track 3: Tag Correlations & Editable Factor Preferences", () => {
   });
 });
 
-describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
-  it("sets palette #9 Sunlit Terrace first as default while preserving #4 Nile Sapphire and Arabic BiDi purity", async () => {
+describe("Track 2: Scenic Default Palette & BiDi Purity", () => {
+  it("sets palette #10 Mashrabiya Arcade & Fountain first as default while preserving scenic scenes (#9, #11), #4 Nile Sapphire, all 8 older palettes, and Arabic BiDi purity", async () => {
     const { DEFAULT_PALETTE_ID, PALETTES, getPaletteById } = await import("@/lib/theme");
 
-    expect(DEFAULT_PALETTE_ID).toBe(9);
-    expect(PALETTES).toHaveLength(9);
-    expect(PALETTES[0].id).toBe(9);
+    expect(DEFAULT_PALETTE_ID).toBe(10);
+    expect(PALETTES).toHaveLength(11);
+    expect(PALETTES.slice(0, 3).map((p) => p.id)).toEqual([10, 9, 11]);
+    expect(PALETTES.slice(3).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
+
+    expect(getPaletteById(10).nameEn).toBe("Mashrabiya Arcade & Fountain");
+    expect(getPaletteById(10).isScenicCanvas).toBe(true);
+    expect(getPaletteById(10).scenicKey).toBe("mashrabiya-arcade");
+
     expect(getPaletteById(9).nameEn).toBe("Sunlit Terrace");
     expect(getPaletteById(9).isScenicCanvas).toBe(true);
+    expect(getPaletteById(9).scenicKey).toBe("sunlit-terrace");
+
+    expect(getPaletteById(11).nameEn).toBe("Triple Arches Courtyard");
+    expect(getPaletteById(11).isScenicCanvas).toBe(true);
+    expect(getPaletteById(11).scenicKey).toBe("triple-arches");
+
     expect(getPaletteById(4).nameEn).toBe("Nile Sapphire");
+    for (const id of [4, 1, 2, 3, 5, 6, 7, 8]) {
+      const legacy = getPaletteById(id);
+      expect(legacy.id).toBe(id);
+      expect(legacy.isScenicCanvas).toBeFalsy();
+      expect(legacy.scenicKey).toBeUndefined();
+    }
 
     for (const pal of PALETTES) {
       expect(/[a-zA-Z]/.test(pal.nameAr)).toBe(false);
@@ -941,7 +959,7 @@ describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
     }
   });
 
-  it("enforces the Automatic Mode-Aware Aura Rule (unset -> light + Sunlit Terrace + moodReactive ON, dark -> OFF)", async () => {
+  it("enforces the Automatic Mode-Aware Aura Rule (unset -> light + Mashrabiya Arcade + moodReactive ON, dark -> OFF)", async () => {
     const { getStoredAppearance, MOOD_REACTIVE_STORAGE_KEY } = await import("@/lib/theme");
     const store = new Map<string, string>();
     globalThis.window = globalThis as unknown as Window & typeof globalThis;
@@ -960,11 +978,11 @@ describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
       length: 0,
     } as Storage;
 
-    // 1. Unset localStorage -> Light Mode + Sunlit Terrace (#9) + moodReactive ON
+    // 1. Unset localStorage -> Light Mode + Mashrabiya Arcade (#10) + moodReactive ON
     store.clear();
     const defaultAppearance = getStoredAppearance();
     expect(defaultAppearance.theme).toBe("light");
-    expect(defaultAppearance.paletteId).toBe(9);
+    expect(defaultAppearance.paletteId).toBe(10);
     expect(defaultAppearance.moodStyle).toBe("hybrid");
     expect(defaultAppearance.moodReactive).toBe(true);
 
@@ -973,7 +991,7 @@ describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
     store.delete(MOOD_REACTIVE_STORAGE_KEY);
     const darkAppearance = getStoredAppearance();
     expect(darkAppearance.theme).toBe("dark");
-    expect(darkAppearance.paletteId).toBe(9);
+    expect(darkAppearance.paletteId).toBe(10);
     expect(darkAppearance.moodStyle).toBe("hybrid");
     expect(darkAppearance.moodReactive).toBe(false);
 

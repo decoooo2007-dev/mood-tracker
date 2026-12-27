@@ -31,6 +31,7 @@ export default function SunlitTerraceCanvas({ isDark }: SunlitTerraceCanvasProps
       darkPosterBg="#0a1924"
       isDark={isDark}
       showSkyHalo
+      pingPong
     />
   );
 }

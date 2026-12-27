@@ -1,6 +1,22 @@
 # Agent Sync Log
 Shared handoff log for all agents/harnesses. Newest entries first. Append-only: never edit or delete another agent's entry.
 
+## 2026-12-27T03:54:00+02:00 — Antigravity (Neon High orchestrator + Gemini Helium High worker) — Integrated `mashrabiya-arcade` (default) & `triple-arches` with zero-bloat Ping-Pong cinema scroll pacing
+- **Task:** Integrate the two new 240-frame Islamic courtyard scenes (`mashrabiya-arcade` #1 favorite default, `triple-arches` secondary) lazily alongside `sunlit-terrace` and palettes `1–8`, fix fast/jarring scroll speed with velocity-clamped Ping-Pong playback, write `final_polish_plan.md`, verify all 5 gates, and push strictly to `origin/private-preview`.
+- **Done:**
+  - Copied `240` WebPs + poster into `public/media/mashrabiya_arcade/` (`8.14 MB`) and `public/media/triple_arches/` (`8.91 MB`), keeping `public/media/terrace/` (`5.64 MB`) untouched.
+  - Generalized immutable caching in `next.config.ts` (`/media/:path*`) and skipped `/media/` in `public/sw.js` (`CACHE_NAME = "moodflow-v5"`).
+  - Created `src/lib/scenic-scenes.ts` (typed registry for palettes `10, 9, 11` with module-level stable `getFramePath`, `computeScenicTargetFrame`, `stepScenicFrame`, `getScenicSceneByPaletteId`).
+  - Updated `src/components/ui/ScenicFrameCanvas.tsx` (`pingPong = true`, `lerpFactor = 0.11`, `maxStepPerRaf = 2.0`, `SNAP_THRESHOLD = 0.06`, keeping `step = 2` mobile-light `121` frames), `SunlitTerraceCanvas.tsx`, and `GlassBackground.tsx` (lazy `<ScenicFrameCanvas key={activeScene.id} />`).
+  - Updated `src/lib/theme.ts` (`DEFAULT_PALETTE_ID = 10`, order `[10, 9, 11, 4, 1, 2, 3, 5, 6, 7, 8]`, pure Arabic names), `src/app/globals.css` (warm limestone default + `mashrabiya-arcade` / `triple-arches` overrides), and `src/app/layout.tsx` (default `data-scenic="mashrabiya-arcade"` + nonce pre-paint script).
+  - Updated `src/__tests__/moodflow.test.ts` and created `src/__tests__/scenic-scenes.test.ts` (`4` new tests).
+- **Verified:** `npx tsc --noEmit` `0`, `npm run lint` `0`, `npm test` `97/97` (`4/4` files), `npm audit --audit-level=moderate` `0`, `npm run build` `14/14` static pages (`0` middleware warnings). Worker killed cleanly.
+- **Decisions:** Zero-bloat Ping-Pong playback (`0% → 50%` forward `0 → 239`, `50% → 100%` return `239 → 0`) gives `480` virtual frames / `20s` perceived duration at `0 MB` extra download; never concatenated mismatched scenes or duplicated WebPs. `/api/keep-alive` untouched & exempt; Phase 6 skipped; `master` untouched.
+- **Blockers / unfinished:** None. Optional non-blocking step: user executes `supabase/migrations/002_v4_phase1_security.sql` in Supabase SQL Editor.
+- **Next steps:** Push strictly to `origin/private-preview`, wait for Vercel `READY`, run live smoke checks (confirming lazy scene loading), and review `final_polish_plan.md`.
+- **Claimed / in progress:** Push & Vercel live QA.
+- **Notes for the other agent:** All 8 older palettes remain selectable.
+
 ## 2026-12-27T03:39:00+02:00 — Antigravity (Neon High orchestrator + Gemini Helium High workers & QA) — Completed Master Plan v4 Phases 0–5 (Verified & Live QA Passed)
 - **Task:** Complete Phase 5 (`npm audit fix`, expanded Vitest security/API suites, 5-gate verification, live browser CSP & visual QA) and close out Phases 0–5 of `moodflow_master_unified_plan_v4.md` on branch `private-preview`.
 - **Done:**

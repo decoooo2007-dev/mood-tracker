@@ -70,7 +70,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: "#cde4ef",
+  themeColor: "#e8decb",
   viewportFit: "cover",
 };
 
@@ -85,7 +85,7 @@ export default async function RootLayout({
     <html
       lang="en"
       className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable} ${jetbrainsMono.variable}`}
-      data-scenic="sunlit-terrace"
+      data-scenic="mashrabiya-arcade"
       suppressHydrationWarning
     >
       <head>
@@ -103,8 +103,12 @@ export default async function RootLayout({
                   document.documentElement.classList.add('light');
                 }
                 var p = localStorage.getItem('moodflow-palette');
-                if (!p || p === '9') {
+                if (!p || p === '10') {
+                  document.documentElement.setAttribute('data-scenic', 'mashrabiya-arcade');
+                } else if (p === '9') {
                   document.documentElement.setAttribute('data-scenic', 'sunlit-terrace');
+                } else if (p === '11') {
+                  document.documentElement.setAttribute('data-scenic', 'triple-arches');
                 } else {
                   document.documentElement.removeAttribute('data-scenic');
                 }

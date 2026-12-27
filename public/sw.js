@@ -1,4 +1,4 @@
-const CACHE_NAME = "moodflow-v4";
+const CACHE_NAME = "moodflow-v5";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_ASSETS = [
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/login") ||
     url.pathname.startsWith("/_next/") ||
-    url.pathname.startsWith("/media/terrace/")
+    url.pathname.startsWith("/media/")
   ) {
     return;
   }

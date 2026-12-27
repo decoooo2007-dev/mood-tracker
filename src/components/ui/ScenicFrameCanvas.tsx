@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { buildScenicPriorityOrder } from "@/lib/terrace-frames";
+import {
+  computeScenicTargetFrame,
+  stepScenicFrame,
+} from "@/lib/scenic-scenes";
 
 export interface ScenicFrameCanvasProps {
   totalFrames: number;
@@ -14,12 +18,16 @@ export interface ScenicFrameCanvasProps {
   showSkyHalo?: boolean;
   lightPosterBg?: string;
   darkPosterBg?: string;
+  pingPong?: boolean;
+  lerpFactor?: number;
+  maxStepPerRaf?: number;
 }
 
 const MAX_CONCURRENT_DESKTOP = 12;
 const MAX_CONCURRENT_MOBILE = 6;
-const LERP_FACTOR = 0.28;
-const SNAP_THRESHOLD = 0.08;
+const DEFAULT_LERP_FACTOR = 0.11;
+const DEFAULT_MAX_STEP_PER_RAF = 2.0;
+const SNAP_THRESHOLD = 0.06;
 const MOBILE_MEDIA_QUERY = "(max-width: 768px), (pointer: coarse)";
 
 function drawImageCover(
@@ -62,6 +70,9 @@ export default function ScenicFrameCanvas({
   showSkyHalo = false,
   lightPosterBg = "#cde4ef",
   darkPosterBg = "#0a1924",
+  pingPong = true,
+  lerpFactor = DEFAULT_LERP_FACTOR,
+  maxStepPerRaf = DEFAULT_MAX_STEP_PER_RAF,
 }: ScenicFrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -150,19 +161,20 @@ export default function ScenicFrameCanvas({
       if (maxScroll <= 0) return 0;
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const progress = Math.max(0, Math.min(1, scrollY / maxScroll));
-      return progress * (safeTotal - 1);
+      return computeScenicTargetFrame(progress, safeTotal, pingPong);
     };
 
     const tick = (): void => {
       rafId = 0;
       if (cancelled || document.hidden) return;
 
-      const diff = targetFrame - currentFrame;
-      if (Math.abs(diff) <= SNAP_THRESHOLD) {
-        currentFrame = targetFrame;
-      } else {
-        currentFrame += diff * LERP_FACTOR;
-      }
+      currentFrame = stepScenicFrame(
+        currentFrame,
+        targetFrame,
+        lerpFactor,
+        maxStepPerRaf,
+        SNAP_THRESHOLD
+      );
 
       drawBestFrame(Math.round(currentFrame));
 
@@ -330,7 +342,15 @@ export default function ScenicFrameCanvas({
       });
       activeImages.clear();
     };
-  }, [totalFrames, reducedFrameIndex, posterUrl, getFramePath]);
+  }, [
+    totalFrames,
+    reducedFrameIndex,
+    posterUrl,
+    getFramePath,
+    pingPong,
+    lerpFactor,
+    maxStepPerRaf,
+  ]);
 
   return (
     <>
