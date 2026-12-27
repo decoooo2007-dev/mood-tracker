@@ -8,17 +8,23 @@ import {
 export type ScenicSceneKey =
   | "mashrabiya-arcade"
   | "nile-canal"
+  | "nile-canal-ambient"
   | "olive-terrace"
+  | "olive-terrace-ambient"
   | "sunlit-terrace"
   | "triple-arches";
+
+export type ScenicRenderMode = "frames" | "video-scrub" | "video-ambient";
 
 export interface ScenicSceneConfig {
   id: ScenicSceneKey;
   paletteId: number;
+  renderMode: ScenicRenderMode;
   totalFrames: number;
   reducedFrameIndex: number;
   posterUrl: string;
   frameDir: string;
+  videoSrc?: string;
   getFramePath: (index: number) => string;
   lightPosterBg: string;
   darkPosterBg: string;
@@ -27,12 +33,14 @@ export interface ScenicSceneConfig {
   showSkyHalo: boolean;
   pingPong: boolean;
   seamlessLoop: boolean;
+  badgeEn: string;
+  badgeAr: string;
 }
 
 export const SCENIC_PIXELS_PER_FRAME = 16;
-export const SCENIC_DEFAULT_LERP_FACTOR = 0.07;
-export const SCENIC_DEFAULT_MAX_STEP_PER_RAF = 0.75;
-export const SCENIC_SNAP_THRESHOLD = 0.04;
+export const SCENIC_DEFAULT_LERP_FACTOR = 0.16;
+export const SCENIC_DEFAULT_MAX_STEP_PER_RAF = 8.0;
+export const SCENIC_SNAP_THRESHOLD = 0.02;
 
 export function getScenicFramePath(
   frameDir: string,
@@ -157,6 +165,7 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
   10: {
     id: "mashrabiya-arcade",
     paletteId: 10,
+    renderMode: "frames",
     totalFrames: MASHRABIYA_TOTAL_FRAMES,
     reducedFrameIndex: 119,
     posterUrl: "/media/mashrabiya_arcade/poster_20_mashrabiya_arcade.jpg",
@@ -171,10 +180,13 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     showSkyHalo: false,
     pingPong: false,
     seamlessLoop: false,
+    badgeEn: "Bitmap Scrub",
+    badgeAr: "إطارات ذكية",
   },
   12: {
     id: "nile-canal",
     paletteId: 12,
+    renderMode: "frames",
     totalFrames: NILE_CANAL_TOTAL_FRAMES,
     reducedFrameIndex: 119,
     posterUrl: "/media/nile_canal/poster_21_nile_canal.jpg",
@@ -189,14 +201,18 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     showSkyHalo: false,
     pingPong: false,
     seamlessLoop: true,
+    badgeEn: "Bitmap Scrub",
+    badgeAr: "إطارات ذكية",
   },
   13: {
     id: "olive-terrace",
     paletteId: 13,
+    renderMode: "video-scrub",
     totalFrames: OLIVE_TERRACE_TOTAL_FRAMES,
     reducedFrameIndex: 119,
     posterUrl: "/media/olive_terrace/poster_22_olive_terrace.jpg",
     frameDir: OLIVE_TERRACE_FRAME_DIR,
+    videoSrc: "/media/olive_terrace/scrub_g1.mp4",
     getFramePath: getOliveTerraceFramePath,
     lightPosterBg: "#e8e3d6",
     darkPosterBg: "#141813",
@@ -207,10 +223,57 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     showSkyHalo: false,
     pingPong: false,
     seamlessLoop: true,
+    badgeEn: "Video Scrub",
+    badgeAr: "فيديو بالتمرير",
+  },
+  14: {
+    id: "nile-canal-ambient",
+    paletteId: 14,
+    renderMode: "video-ambient",
+    totalFrames: NILE_CANAL_TOTAL_FRAMES,
+    reducedFrameIndex: 119,
+    posterUrl: "/media/nile_canal/poster_21_nile_canal.jpg",
+    frameDir: NILE_CANAL_FRAME_DIR,
+    videoSrc: "/media/nile_canal/ambient_loop.mp4",
+    getFramePath: getNileCanalFramePath,
+    lightPosterBg: "#dfe8e2",
+    darkPosterBg: "#0f1716",
+    lightVeil:
+      "linear-gradient(180deg, rgba(242,247,244,0.46) 0%, rgba(238,244,239,0.20) 48%, rgba(227,235,224,0.48) 100%)",
+    darkVeil:
+      "linear-gradient(180deg, rgba(12,20,19,0.70) 0%, rgba(15,24,22,0.56) 48%, rgba(10,16,15,0.78) 100%)",
+    showSkyHalo: false,
+    pingPong: false,
+    seamlessLoop: true,
+    badgeEn: "Live Loop",
+    badgeAr: "فيديو مستمر",
+  },
+  15: {
+    id: "olive-terrace-ambient",
+    paletteId: 15,
+    renderMode: "video-ambient",
+    totalFrames: OLIVE_TERRACE_TOTAL_FRAMES,
+    reducedFrameIndex: 119,
+    posterUrl: "/media/olive_terrace/poster_22_olive_terrace.jpg",
+    frameDir: OLIVE_TERRACE_FRAME_DIR,
+    videoSrc: "/media/olive_terrace/ambient_loop.mp4",
+    getFramePath: getOliveTerraceFramePath,
+    lightPosterBg: "#e8e3d6",
+    darkPosterBg: "#141813",
+    lightVeil:
+      "linear-gradient(180deg, rgba(246,243,235,0.48) 0%, rgba(242,239,229,0.22) 48%, rgba(232,226,211,0.50) 100%)",
+    darkVeil:
+      "linear-gradient(180deg, rgba(16,20,15,0.70) 0%, rgba(20,25,19,0.56) 48%, rgba(12,16,12,0.78) 100%)",
+    showSkyHalo: false,
+    pingPong: false,
+    seamlessLoop: true,
+    badgeEn: "Live Loop",
+    badgeAr: "فيديو مستمر",
   },
   9: {
     id: "sunlit-terrace",
     paletteId: 9,
+    renderMode: "frames",
     totalFrames: TERRACE_TOTAL_FRAMES,
     reducedFrameIndex: TERRACE_REDUCED_FRAME_INDEX,
     posterUrl: TERRACE_POSTER_URL,
@@ -225,10 +288,13 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     showSkyHalo: true,
     pingPong: false,
     seamlessLoop: false,
+    badgeEn: "Bitmap Scrub",
+    badgeAr: "إطارات ذكية",
   },
   11: {
     id: "triple-arches",
     paletteId: 11,
+    renderMode: "frames",
     totalFrames: TRIPLE_ARCHES_TOTAL_FRAMES,
     reducedFrameIndex: 119,
     posterUrl: "/media/triple_arches/poster_19_triple_arches.jpg",
@@ -243,6 +309,8 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     showSkyHalo: false,
     pingPong: false,
     seamlessLoop: false,
+    badgeEn: "Bitmap Scrub",
+    badgeAr: "إطارات ذكية",
   },
 };
 

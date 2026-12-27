@@ -929,9 +929,9 @@ describe("Track 2: Scenic Default Palette & BiDi Purity", () => {
     const { DEFAULT_PALETTE_ID, PALETTES, getPaletteById } = await import("@/lib/theme");
 
     expect(DEFAULT_PALETTE_ID).toBe(10);
-    expect(PALETTES).toHaveLength(13);
-    expect(PALETTES.slice(0, 5).map((p) => p.id)).toEqual([10, 12, 13, 9, 11]);
-    expect(PALETTES.slice(5).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
+    expect(PALETTES).toHaveLength(15);
+    expect(PALETTES.slice(0, 7).map((p) => p.id)).toEqual([10, 12, 13, 14, 15, 9, 11]);
+    expect(PALETTES.slice(7).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
 
     expect(getPaletteById(10).nameEn).toBe("Mashrabiya Arcade & Fountain");
     expect(getPaletteById(10).isScenicCanvas).toBe(true);
@@ -944,6 +944,9 @@ describe("Track 2: Scenic Default Palette & BiDi Purity", () => {
     expect(getPaletteById(13).nameEn).toBe("Olive Terrace & Water");
     expect(getPaletteById(13).isScenicCanvas).toBe(true);
     expect(getPaletteById(13).scenicKey).toBe("olive-terrace");
+
+    expect(getPaletteById(14).scenicKey).toBe("nile-canal-ambient");
+    expect(getPaletteById(15).scenicKey).toBe("olive-terrace-ambient");
 
     expect(getPaletteById(9).nameEn).toBe("Sunlit Terrace");
     expect(getPaletteById(9).isScenicCanvas).toBe(true);
@@ -1155,7 +1158,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(hasTierAccess("free", "lifetime", false)).toBe(true);
     const freePrePaywall = getTierCapabilities("free", false);
     expect(freePrePaywall.paywallActive).toBe(false);
-    expect(freePrePaywall.paletteLimit).toBe(13);
+    expect(freePrePaywall.paletteLimit).toBe(15);
     expect(freePrePaywall.heatmapMaxDays).toBe(365);
     expect(freePrePaywall.futureModulesIncluded).toBe(true);
     expect(freePrePaywall.founderBoardFlair).toBe(false);
@@ -1180,7 +1183,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(freeCaps.streakShieldsPerMonth).toBe(0);
 
     const monthlyCaps = getTierCapabilities("monthly", true);
-    expect(monthlyCaps.paletteLimit).toBe(13);
+    expect(monthlyCaps.paletteLimit).toBe(15);
     expect(monthlyCaps.customTagsLimit).toBe(Number.POSITIVE_INFINITY);
     expect(monthlyCaps.heatmapMaxDays).toBe(90);
     expect(monthlyCaps.weeklyDeepReflectionLimit).toBe(3);

@@ -103,6 +103,10 @@ export default async function RootLayout({
                   document.documentElement.setAttribute('data-scenic', 'nile-canal');
                 } else if (p === '13') {
                   document.documentElement.setAttribute('data-scenic', 'olive-terrace');
+                } else if (p === '14') {
+                  document.documentElement.setAttribute('data-scenic', 'nile-canal-ambient');
+                } else if (p === '15') {
+                  document.documentElement.setAttribute('data-scenic', 'olive-terrace-ambient');
                 } else if (p === '9') {
                   document.documentElement.setAttribute('data-scenic', 'sunlit-terrace');
                 } else if (p === '11') {

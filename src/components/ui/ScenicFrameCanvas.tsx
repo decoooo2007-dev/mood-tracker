@@ -30,8 +30,9 @@ export interface ScenicFrameCanvasProps {
 
 const MAX_CONCURRENT_DESKTOP = 6;
 const MAX_CONCURRENT_MOBILE = 4;
-const MAX_CACHED_FRAMES = 32;
 const MOBILE_MEDIA_QUERY = "(max-width: 768px), (pointer: coarse)";
+
+type DecodedFrame = ImageBitmap | HTMLImageElement;
 
 interface NetworkInformationLike {
   saveData?: boolean;
@@ -48,14 +49,20 @@ function isConstrainedConnection(): boolean {
   return eff === "slow-2g" || eff === "2g";
 }
 
+function getSourceDimensions(src: DecodedFrame): { w: number; h: number } {
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) {
+    return { w: src.naturalWidth, h: src.naturalHeight };
+  }
+  return { w: src.width, h: src.height };
+}
+
 function drawImageCover(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  src: DecodedFrame,
   canvasWidth: number,
   canvasHeight: number
 ): void {
-  const iw = img.naturalWidth;
-  const ih = img.naturalHeight;
+  const { w: iw, h: ih } = getSourceDimensions(src);
   if (!iw || !ih || canvasWidth <= 0 || canvasHeight <= 0) return;
 
   const imgRatio = iw / ih;
@@ -74,28 +81,24 @@ function drawImageCover(
     offsetX = (canvasWidth - drawW) * 0.5;
   }
 
-  ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  ctx.drawImage(src, offsetX, offsetY, drawW, drawH);
 }
 
-function buildAnchorIndices(total: number): number[] {
-  if (total <= 1) return [0];
-  const stride = Math.max(1, Math.floor(total / 16));
-  const seen = new Set<number>([0, total - 1]);
-  const list: number[] = [0, total - 1];
-  for (let i = stride; i < total - 1; i += stride) {
-    if (!seen.has(i)) {
-      seen.add(i);
-      list.push(i);
+function releaseDecodedFrame(frame: DecodedFrame | null | undefined): void {
+  if (!frame) return;
+  if (typeof ImageBitmap !== "undefined" && frame instanceof ImageBitmap) {
+    try {
+      frame.close();
+    } catch {
+      // Ignore already closed bitmaps
     }
+    return;
   }
-  return list;
-}
-
-function releaseImage(img: HTMLImageElement | null | undefined): void {
-  if (!img) return;
-  img.onload = null;
-  img.onerror = null;
-  img.src = "";
+  if (typeof HTMLImageElement !== "undefined" && frame instanceof HTMLImageElement) {
+    frame.onload = null;
+    frame.onerror = null;
+    frame.src = "";
+  }
 }
 
 export default function ScenicFrameCanvas({
@@ -140,55 +143,31 @@ export default function ScenicFrameCanvas({
     const maxConcurrent = isMobileLight
       ? MAX_CONCURRENT_MOBILE
       : MAX_CONCURRENT_DESKTOP;
+    const canUseImageBitmap =
+      typeof createImageBitmap === "function" && typeof fetch === "function";
 
     let cancelled = false;
     let rafId = 0;
-    let idleTimerId: ReturnType<typeof setTimeout> | null = null;
     let cssWidth = 0;
     let cssHeight = 0;
     let targetFrame = prefersReduced ? safeReducedIndex : 0;
     let currentFrame = prefersReduced ? safeReducedIndex : 0;
     let lastDrawnIdx = -1;
-    let stage1Started = false;
-    let stage2Started = false;
+    let highestQueuedFrame = -1;
     let inFlight = 0;
 
-    // Bounded LRU decoded bitmap cache (<= MAX_CACHED_FRAMES decoded images -> <= ~63 MiB RAM)
-    const lruCache = new Map<number, HTMLImageElement>();
+    // Pre-decoded GPU-ready frames kept for instant zero-stutter forward & reverse scrubbing
+    const decodedFrames = new Map<number, DecodedFrame>();
     const pendingIndexes = new Set<number>();
+    const abortControllers = new Set<AbortController>();
     const activeImages = new Set<HTMLImageElement>();
     const queue: number[] = [];
 
-    const touchLru = (idx: number): HTMLImageElement | null => {
-      const img = lruCache.get(idx);
-      if (!img) return null;
-      lruCache.delete(idx);
-      lruCache.set(idx, img);
-      return img;
-    };
-
-    const evictIfNeeded = (protectedIdx: number): void => {
-      while (lruCache.size > MAX_CACHED_FRAMES) {
-        let evictedKey: number | null = null;
-        for (const key of lruCache.keys()) {
-          if (key === protectedIdx || key === lastDrawnIdx || key === 0) {
-            continue;
-          }
-          evictedKey = key;
-          break;
-        }
-        if (evictedKey === null) break;
-        const oldImg = lruCache.get(evictedKey);
-        lruCache.delete(evictedKey);
-        releaseImage(oldImg);
-      }
-    };
-
     const findNearestLoadedIndex = (desiredIdx: number): number => {
-      if (lruCache.has(desiredIdx)) return desiredIdx;
+      if (decodedFrames.has(desiredIdx)) return desiredIdx;
       let best = -1;
       let bestDist = Infinity;
-      for (const key of lruCache.keys()) {
+      for (const key of decodedFrames.keys()) {
         const dist = Math.abs(key - desiredIdx);
         if (dist < bestDist) {
           bestDist = dist;
@@ -204,10 +183,10 @@ export default function ScenicFrameCanvas({
       const bestIdx = findNearestLoadedIndex(clamped);
       if (bestIdx === -1) return;
 
-      const img = touchLru(bestIdx);
-      if (!img) return;
+      const src = decodedFrames.get(bestIdx);
+      if (!src) return;
       if (!force && bestIdx === lastDrawnIdx) return;
-      drawImageCover(ctx, img, cssWidth, cssHeight);
+      drawImageCover(ctx, src, cssWidth, cssHeight);
       lastDrawnIdx = bestIdx;
     };
 
@@ -226,61 +205,63 @@ export default function ScenicFrameCanvas({
       });
     };
 
+    const computeMaxReachableFrame = (): number => {
+      const maxScroll = getMaxScroll();
+      if (maxScroll <= 0) return 0;
+      const maxTarget = computeScenicTargetFrameFromScroll(
+        maxScroll,
+        maxScroll,
+        safeTotal,
+        { pingPong, seamlessLoop, pixelsPerFrame }
+      );
+      return Math.max(0, Math.min(safeTotal - 1, Math.ceil(maxTarget) + 1));
+    };
+
     const enqueueIndices = (indices: number[], prioritize = false): void => {
       const additions: number[] = [];
       for (const raw of indices) {
         const idx = Math.max(0, Math.min(safeTotal - 1, Math.round(raw)));
-        if (lruCache.has(idx) || pendingIndexes.has(idx)) continue;
-        if (queue.includes(idx)) {
-          if (prioritize) {
-            const existingPos = queue.indexOf(idx);
-            if (existingPos !== -1) queue.splice(existingPos, 1);
-            additions.push(idx);
-          }
+        if (decodedFrames.has(idx) || pendingIndexes.has(idx) || queue.includes(idx)) {
           continue;
         }
         additions.push(idx);
       }
-      if (prioritize && additions.length > 0) {
+      if (additions.length === 0) return;
+      if (prioritize) {
         queue.unshift(...additions);
-      } else if (additions.length > 0) {
+      } else {
         queue.push(...additions);
       }
       pumpQueue();
     };
 
-    const enqueueWindowAround = (centerIdx: number): void => {
-      if (prefersReduced || constrainedNetwork) return;
-      const snappedCenter = Math.max(
-        0,
-        Math.min(safeTotal - 1, Math.round(centerIdx / frameStep) * frameStep)
-      );
-      const halfWindow = Math.floor((MAX_CACHED_FRAMES - 4) / 2);
+    const preloadReachableRange = (): void => {
+      if (cancelled || prefersReduced || constrainedNetwork) return;
+      const maxReachable = computeMaxReachableFrame();
+      if (maxReachable <= highestQueuedFrame) return;
+
+      // Preload EVERY frame the current page can actually reach so scrolling NEVER waits on network
+      const start = Math.max(0, highestQueuedFrame + 1);
       const wanted: number[] = [];
-      for (let d = 0; d <= halfWindow; d += 1) {
-        const up = snappedCenter + d * frameStep;
-        if (up < safeTotal) wanted.push(up);
-        const down = snappedCenter - d * frameStep;
-        if (d > 0 && down >= 0) wanted.push(down);
+      for (let i = start; i <= maxReachable; i += frameStep) {
+        wanted.push(i);
       }
-      // Trim distant pending requests so rapid scrolling stays responsive
-      if (queue.length > MAX_CACHED_FRAMES) {
-        queue.length = MAX_CACHED_FRAMES;
+      if (wanted.length === 0 || wanted[wanted.length - 1] !== maxReachable) {
+        wanted.push(maxReachable);
       }
-      enqueueIndices(wanted, true);
+      highestQueuedFrame = maxReachable;
+      enqueueIndices(wanted, false);
     };
 
-    const handleFrameLoaded = (idx: number, img: HTMLImageElement): void => {
+    const handleFrameLoaded = (idx: number, decoded: DecodedFrame): void => {
       pendingIndexes.delete(idx);
-      activeImages.delete(img);
       if (cancelled) {
-        releaseImage(img);
+        releaseDecodedFrame(decoded);
         return;
       }
-      lruCache.set(idx, img);
-      const curIdx = Math.max(0, Math.min(safeTotal - 1, Math.round(currentFrame)));
-      evictIfNeeded(curIdx);
+      decodedFrames.set(idx, decoded);
 
+      const curIdx = Math.max(0, Math.min(safeTotal - 1, Math.round(currentFrame)));
       if (
         idx === curIdx ||
         lastDrawnIdx === -1 ||
@@ -290,61 +271,74 @@ export default function ScenicFrameCanvas({
       }
     };
 
-    const handleFrameError = (idx: number, img: HTMLImageElement): void => {
+    const handleFrameError = (idx: number): void => {
       pendingIndexes.delete(idx);
-      activeImages.delete(img);
-      releaseImage(img);
+    };
+
+    const loadViaImageElement = (idx: number, url: string): void => {
+      const img = new Image();
+      img.decoding = "async";
+      activeImages.add(img);
+
+      img.onload = () => {
+        activeImages.delete(img);
+        inFlight -= 1;
+        handleFrameLoaded(idx, img);
+        pumpQueue();
+      };
+      img.onerror = () => {
+        activeImages.delete(img);
+        inFlight -= 1;
+        handleFrameError(idx);
+        pumpQueue();
+      };
+      img.src = url;
+    };
+
+    const loadViaImageBitmap = (idx: number, url: string): void => {
+      const controller = new AbortController();
+      abortControllers.add(controller);
+
+      fetch(url, { signal: controller.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.blob();
+        })
+        .then((blob) => createImageBitmap(blob))
+        .then((bitmap) => {
+          abortControllers.delete(controller);
+          inFlight -= 1;
+          handleFrameLoaded(idx, bitmap);
+          pumpQueue();
+        })
+        .catch(() => {
+          abortControllers.delete(controller);
+          if (cancelled) {
+            inFlight -= 1;
+            pendingIndexes.delete(idx);
+            return;
+          }
+          // Seamless fallback to standard Image element if bitmap decoding fails
+          loadViaImageElement(idx, url);
+        });
     };
 
     function pumpQueue(): void {
       if (cancelled) return;
       while (inFlight < maxConcurrent && queue.length > 0) {
         const idx = queue.shift()!;
-        if (lruCache.has(idx) || pendingIndexes.has(idx)) continue;
+        if (decodedFrames.has(idx) || pendingIndexes.has(idx)) continue;
         pendingIndexes.add(idx);
         inFlight += 1;
 
-        const img = new Image();
-        img.decoding = "async";
-        activeImages.add(img);
-
-        img.onload = () => {
-          inFlight -= 1;
-          handleFrameLoaded(idx, img);
-          pumpQueue();
-        };
-        img.onerror = () => {
-          inFlight -= 1;
-          handleFrameError(idx, img);
-          pumpQueue();
-        };
-        img.src = getFramePath(idx);
+        const url = getFramePath(idx);
+        if (canUseImageBitmap) {
+          loadViaImageBitmap(idx, url);
+        } else {
+          loadViaImageElement(idx, url);
+        }
       }
     }
-
-    const startStage2 = (): void => {
-      if (cancelled || stage2Started || prefersReduced || constrainedNetwork) return;
-      if (getMaxScroll() <= 0) return;
-      stage2Started = true;
-      enqueueWindowAround(Math.round(targetFrame));
-    };
-
-    const startProgressiveIfScrollable = (): void => {
-      if (cancelled || prefersReduced || constrainedNetwork) return;
-      if (getMaxScroll() <= 0) return;
-
-      if (!stage1Started) {
-        stage1Started = true;
-        enqueueIndices(buildAnchorIndices(safeTotal));
-      }
-
-      if (!stage2Started && idleTimerId === null) {
-        idleTimerId = setTimeout(() => {
-          idleTimerId = null;
-          startStage2();
-        }, 800);
-      }
-    };
 
     const tick = (): void => {
       rafId = 0;
@@ -393,17 +387,15 @@ export default function ScenicFrameCanvas({
 
     const handleScroll = (): void => {
       if (prefersReduced) return;
-      startProgressiveIfScrollable();
-      startStage2();
+      preloadReachableRange();
       targetFrame = computeTargetFrame();
-      enqueueWindowAround(Math.round(targetFrame));
       scheduleTick();
     };
 
     const handleResize = (): void => {
       resizeCanvas();
       if (!prefersReduced) {
-        startProgressiveIfScrollable();
+        preloadReachableRange();
         targetFrame = computeTargetFrame();
         scheduleTick();
       }
@@ -431,19 +423,18 @@ export default function ScenicFrameCanvas({
       currentFrame = targetFrame;
     }
 
-    // Always load only 1 crisp frame on initial mount (/login & saveData stop here!)
     if (prefersReduced) {
       enqueueIndices([safeReducedIndex]);
     } else {
-      enqueueIndices([0]);
-      startProgressiveIfScrollable();
+      enqueueIndices([0], true);
+      preloadReachableRange();
     }
 
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
             if (cancelled || prefersReduced) return;
-            startProgressiveIfScrollable();
+            preloadReachableRange();
             targetFrame = computeTargetFrame();
             scheduleTick();
           })
@@ -460,19 +451,17 @@ export default function ScenicFrameCanvas({
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      if (idleTimerId !== null) {
-        clearTimeout(idleTimerId);
-        idleTimerId = null;
-      }
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
 
-      activeImages.forEach((img) => releaseImage(img));
+      abortControllers.forEach((c) => c.abort());
+      abortControllers.clear();
+      activeImages.forEach((img) => releaseDecodedFrame(img));
       activeImages.clear();
-      lruCache.forEach((img) => releaseImage(img));
-      lruCache.clear();
+      decodedFrames.forEach((frame) => releaseDecodedFrame(frame));
+      decodedFrames.clear();
       pendingIndexes.clear();
       queue.length = 0;
     };
@@ -490,7 +479,7 @@ export default function ScenicFrameCanvas({
 
   return (
     <>
-      {/* Solid Backdrop + Real High-Priority Fallback Poster (zero duplicate fetch) */}
+      {/* Solid Backdrop + Real High-Priority Fallback Poster */}
       <div
         aria-hidden="true"
         className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none"
@@ -507,11 +496,12 @@ export default function ScenicFrameCanvas({
         />
       </div>
 
-      {/* Scroll-Scrubbed WebP Canvas */}
+      {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
+        style={{ transform: "translateZ(0)" }}
       />
 
       {/* Atmosphere Veil */}

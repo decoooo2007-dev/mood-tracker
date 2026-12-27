@@ -142,32 +142,32 @@ body {
 
 /* ==================== SUNLIT TERRACE SCENIC OVERRIDES ==================== */
 :root[data-scenic="sunlit-terrace"].light .glass {
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.94);
   box-shadow:
     0 22px 54px -22px rgba(15, 49, 66, 0.18),
     0 4px 14px -4px rgba(15, 49, 66, 0.06);
-  backdrop-filter: blur(10px) saturate(1.22);
-  -webkit-backdrop-filter: blur(10px) saturate(1.22);
+  backdrop-filter: blur(6px) saturate(1.16);
+  -webkit-backdrop-filter: blur(6px) saturate(1.16);
   transform: translateZ(0);
 }
 
 :root[data-scenic="sunlit-terrace"].dark .glass {
-  background: rgba(12, 30, 44, 0.72);
+  background: rgba(12, 30, 44, 0.78);
   border: 1px solid rgba(205, 239, 242, 0.18);
-  backdrop-filter: blur(12px) saturate(1.25);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(6px) saturate(1.16);
+  -webkit-backdrop-filter: blur(6px) saturate(1.16);
   transform: translateZ(0);
 }
 
 :root[data-scenic="sunlit-terrace"].light .glass-strong {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.98);
   box-shadow:
     0 18px 46px -20px rgba(15, 49, 66, 0.18),
     0 2px 10px -2px rgba(15, 49, 66, 0.06);
-  backdrop-filter: blur(10px) saturate(1.22);
-  -webkit-backdrop-filter: blur(10px) saturate(1.22);
+  backdrop-filter: blur(6px) saturate(1.16);
+  -webkit-backdrop-filter: blur(6px) saturate(1.16);
   transform: translateZ(0);
 }
 
@@ -192,43 +192,43 @@ body {
 /* ==================== COURTYARD SCENIC OVERRIDES (MASHRABIYA & TRIPLE ARCHES) ==================== */
 :root[data-scenic="mashrabiya-arcade"].light .glass,
 :root[data-scenic="triple-arches"].light .glass {
-  background: rgba(255, 252, 246, 0.86);
+  background: rgba(255, 252, 246, 0.89);
   border: 1px solid rgba(255, 252, 246, 0.94);
   box-shadow:
     0 22px 54px -22px rgba(35, 28, 20, 0.18),
     0 4px 14px -4px rgba(35, 28, 20, 0.06);
-  backdrop-filter: blur(10px) saturate(1.18);
-  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="mashrabiya-arcade"].dark .glass,
 :root[data-scenic="triple-arches"].dark .glass {
-  background: rgba(22, 18, 14, 0.76);
+  background: rgba(22, 18, 14, 0.80);
   border: 1px solid rgba(237, 229, 216, 0.16);
-  backdrop-filter: blur(12px) saturate(1.18);
-  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="mashrabiya-arcade"].light .glass-strong,
 :root[data-scenic="triple-arches"].light .glass-strong {
-  background: rgba(255, 252, 246, 0.94);
+  background: rgba(255, 252, 246, 0.95);
   border: 1px solid rgba(255, 252, 246, 0.98);
   box-shadow:
     0 18px 46px -20px rgba(35, 28, 20, 0.18),
     0 2px 10px -2px rgba(35, 28, 20, 0.06);
-  backdrop-filter: blur(10px) saturate(1.18);
-  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="mashrabiya-arcade"].dark .glass-strong,
 :root[data-scenic="triple-arches"].dark .glass-strong {
-  background: rgba(22, 18, 14, 0.88);
+  background: rgba(22, 18, 14, 0.90);
   border: 1px solid rgba(237, 229, 216, 0.18);
-  backdrop-filter: blur(12px) saturate(1.18);
-  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
@@ -274,49 +274,59 @@ body {
 
 /* ==================== NILE CANAL & OLIVE TERRACE SCENIC OVERRIDES ==================== */
 :root[data-scenic="nile-canal"].light .glass,
-:root[data-scenic="olive-terrace"].light .glass {
-  background: rgba(252, 254, 252, 0.86);
+:root[data-scenic="nile-canal-ambient"].light .glass,
+:root[data-scenic="olive-terrace"].light .glass,
+:root[data-scenic="olive-terrace-ambient"].light .glass {
+  background: rgba(252, 254, 252, 0.89);
   border: 1px solid rgba(255, 255, 255, 0.94);
   box-shadow:
     0 22px 54px -22px rgba(22, 45, 42, 0.16),
     0 4px 14px -4px rgba(22, 45, 42, 0.06);
-  backdrop-filter: blur(10px) saturate(1.18);
-  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="nile-canal"].dark .glass,
-:root[data-scenic="olive-terrace"].dark .glass {
-  background: rgba(15, 23, 22, 0.76);
+:root[data-scenic="nile-canal-ambient"].dark .glass,
+:root[data-scenic="olive-terrace"].dark .glass,
+:root[data-scenic="olive-terrace-ambient"].dark .glass {
+  background: rgba(15, 23, 22, 0.80);
   border: 1px solid rgba(223, 236, 233, 0.16);
-  backdrop-filter: blur(12px) saturate(1.18);
-  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="nile-canal"].light .glass-strong,
-:root[data-scenic="olive-terrace"].light .glass-strong {
-  background: rgba(252, 254, 252, 0.94);
+:root[data-scenic="nile-canal-ambient"].light .glass-strong,
+:root[data-scenic="olive-terrace"].light .glass-strong,
+:root[data-scenic="olive-terrace-ambient"].light .glass-strong {
+  background: rgba(252, 254, 252, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.98);
   box-shadow:
     0 18px 46px -20px rgba(22, 45, 42, 0.16),
     0 2px 10px -2px rgba(22, 45, 42, 0.06);
-  backdrop-filter: blur(10px) saturate(1.18);
-  -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="nile-canal"].dark .glass-strong,
-:root[data-scenic="olive-terrace"].dark .glass-strong {
-  background: rgba(15, 23, 22, 0.88);
+:root[data-scenic="nile-canal-ambient"].dark .glass-strong,
+:root[data-scenic="olive-terrace"].dark .glass-strong,
+:root[data-scenic="olive-terrace-ambient"].dark .glass-strong {
+  background: rgba(15, 23, 22, 0.90);
   border: 1px solid rgba(223, 236, 233, 0.18);
-  backdrop-filter: blur(12px) saturate(1.18);
-  -webkit-backdrop-filter: blur(12px) saturate(1.18);
+  backdrop-filter: blur(6px) saturate(1.14);
+  -webkit-backdrop-filter: blur(6px) saturate(1.14);
   transform: translateZ(0);
 }
 
 :root[data-scenic="nile-canal"].light .glass-modal,
-:root[data-scenic="olive-terrace"].light .glass-modal {
+:root[data-scenic="nile-canal-ambient"].light .glass-modal,
+:root[data-scenic="olive-terrace"].light .glass-modal,
+:root[data-scenic="olive-terrace-ambient"].light .glass-modal {
   background: rgba(253, 254, 253, 0.97) !important;
   border-color: rgba(22, 45, 42, 0.14) !important;
   box-shadow: 0 26px 64px -18px rgba(22, 45, 42, 0.22) !important;
@@ -324,7 +334,9 @@ body {
 }
 
 :root[data-scenic="nile-canal"].dark .glass-modal,
-:root[data-scenic="olive-terrace"].dark .glass-modal {
+:root[data-scenic="nile-canal-ambient"].dark .glass-modal,
+:root[data-scenic="olive-terrace"].dark .glass-modal,
+:root[data-scenic="olive-terrace-ambient"].dark .glass-modal {
   background: rgba(14, 21, 20, 0.95) !important;
   border-color: rgba(223, 236, 233, 0.20) !important;
   box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.62) !important;
@@ -332,25 +344,31 @@ body {
 }
 
 :root[data-scenic="nile-canal"].light .recessed-well,
-:root[data-scenic="olive-terrace"].light .recessed-well {
+:root[data-scenic="nile-canal-ambient"].light .recessed-well,
+:root[data-scenic="olive-terrace"].light .recessed-well,
+:root[data-scenic="olive-terrace-ambient"].light .recessed-well {
   background: rgba(235, 241, 237, 0.84);
   border: 1px solid rgba(22, 45, 42, 0.12);
   box-shadow: inset 0 1px 3px rgba(22, 45, 42, 0.06);
 }
 
 :root[data-scenic="nile-canal"].dark .recessed-well,
-:root[data-scenic="olive-terrace"].dark .recessed-well {
+:root[data-scenic="nile-canal-ambient"].dark .recessed-well,
+:root[data-scenic="olive-terrace"].dark .recessed-well,
+:root[data-scenic="olive-terrace-ambient"].dark .recessed-well {
   background: rgba(11, 17, 16, 0.56);
   border: 1px solid rgba(223, 236, 233, 0.14);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.34);
 }
 
-:root[data-scenic="nile-canal"].light .accent-gradient-btn {
+:root[data-scenic="nile-canal"].light .accent-gradient-btn,
+:root[data-scenic="nile-canal-ambient"].light .accent-gradient-btn {
   background: linear-gradient(110deg, #1d6f6a 0%, #2b7a5b 100%);
   color: #ffffff !important;
 }
 
-:root[data-scenic="olive-terrace"].light .accent-gradient-btn {
+:root[data-scenic="olive-terrace"].light .accent-gradient-btn,
+:root[data-scenic="olive-terrace-ambient"].light .accent-gradient-btn {
   background: linear-gradient(110deg, #3d7b74 0%, #5c734e 100%);
   color: #ffffff !important;
 }

@@ -330,7 +330,7 @@ export const translations = {
     "report.topTags": "Top Associated Tags",
     // Track 2 & Track 3: Visual Identity, Heatmap, Factors, Backfill, iOS Install, Wellness
     "appearance.palette": "Color Palette",
-    "appearance.paletteDesc": "Choose from 13 curated atmospheric & scenic themes",
+    "appearance.paletteDesc": "Choose from 15 curated themes (Bitmap Scrub, Video Scrub & Live Loops)",
     "appearance.scenicBadge": "240-Frame Live",
     "appearance.moodStyle": "Mood Button Style",
     "appearance.moodStyleDesc": "Customize the tactile feel of mood buttons",
@@ -741,7 +741,7 @@ export const translations = {
     "report.topTags": "أبرز الوسوم المرتبطة بالمشاعر",
     // Track 2 & Track 3: Visual Identity, Heatmap, Factors, Backfill, iOS Install, Wellness
     "appearance.palette": "لوحة الألوان",
-    "appearance.paletteDesc": "اختر من بين ١٣ سمة لونية ومشهداً تفاعلياً متناغماً",
+    "appearance.paletteDesc": "اختر من بين ١٥ سمة تشمل الإطارات الذكية والفيديو بالتمرير والفيديو المستمر",
     "appearance.scenicBadge": "خلفية تفاعلية",
     "appearance.moodStyle": "نمط أزرار المزاج",
     "appearance.moodStyleDesc": "خصص الشكل اللمسي لأزرار المشاعر",

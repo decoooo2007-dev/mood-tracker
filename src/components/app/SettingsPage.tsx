@@ -582,9 +582,9 @@ export default function SettingsPage() {
                       </span>
                       {(isDefault || pal.isScenicCanvas) && (
                         <span className="flex items-center gap-1 shrink-0">
-                          {pal.isScenicCanvas && (
+                          {scenic && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full accent-pill font-semibold whitespace-nowrap">
-                              {t("appearance.scenicBadge")}
+                              {isRtl ? scenic.badgeAr : scenic.badgeEn}
                             </span>
                           )}
                           {isDefault && (

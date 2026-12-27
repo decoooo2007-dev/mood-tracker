@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getStoredAppearance } from "@/lib/theme";
 import ScenicFrameCanvas from "@/components/ui/ScenicFrameCanvas";
+import ScenicVideoCanvas from "@/components/ui/ScenicVideoCanvas";
 import { getScenicSceneByPaletteId } from "@/lib/scenic-scenes";
 
 interface GlassBackgroundProps {
@@ -133,21 +134,37 @@ export default function GlassBackground({
   return (
     <div className="min-h-[100dvh] w-full relative overflow-x-clip">
       {appearance === null ? null : activeScene ? (
-        <ScenicFrameCanvas
-          key={activeScene.id}
-          totalFrames={activeScene.totalFrames}
-          reducedFrameIndex={activeScene.reducedFrameIndex}
-          posterUrl={activeScene.posterUrl}
-          getFramePath={activeScene.getFramePath}
-          lightVeil={activeScene.lightVeil}
-          darkVeil={activeScene.darkVeil}
-          lightPosterBg={activeScene.lightPosterBg}
-          darkPosterBg={activeScene.darkPosterBg}
-          showSkyHalo={activeScene.showSkyHalo}
-          pingPong={activeScene.pingPong}
-          seamlessLoop={activeScene.seamlessLoop}
-          isDark={appearance.isDark}
-        />
+        activeScene.renderMode !== "frames" && activeScene.videoSrc ? (
+          <ScenicVideoCanvas
+            key={activeScene.id}
+            mode={activeScene.renderMode === "video-ambient" ? "ambient" : "scrub"}
+            videoSrc={activeScene.videoSrc}
+            posterUrl={activeScene.posterUrl}
+            totalFrames={activeScene.totalFrames}
+            lightVeil={activeScene.lightVeil}
+            darkVeil={activeScene.darkVeil}
+            lightPosterBg={activeScene.lightPosterBg}
+            darkPosterBg={activeScene.darkPosterBg}
+            seamlessLoop={activeScene.seamlessLoop}
+            isDark={appearance.isDark}
+          />
+        ) : (
+          <ScenicFrameCanvas
+            key={activeScene.id}
+            totalFrames={activeScene.totalFrames}
+            reducedFrameIndex={activeScene.reducedFrameIndex}
+            posterUrl={activeScene.posterUrl}
+            getFramePath={activeScene.getFramePath}
+            lightVeil={activeScene.lightVeil}
+            darkVeil={activeScene.darkVeil}
+            lightPosterBg={activeScene.lightPosterBg}
+            darkPosterBg={activeScene.darkPosterBg}
+            showSkyHalo={activeScene.showSkyHalo}
+            pingPong={activeScene.pingPong}
+            seamlessLoop={activeScene.seamlessLoop}
+            isDark={appearance.isDark}
+          />
+        )
       ) : (
         <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
           <div
