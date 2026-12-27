@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Wind, Sparkles } from "lucide-react";
+import { X, Wind, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/lib/providers";
 
 interface BreathingExerciseModalProps {
@@ -20,6 +20,96 @@ export default function BreathingExerciseModal({
   const [phase, setPhase] = useState<Phase>("inhale");
   const [countdown, setCountdown] = useState<number>(4);
   const [cycle, setCycle] = useState<number>(1);
+  const [chimeEnabled, setChimeEnabled] = useState<boolean>(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const skipNextChimeRef = useRef<boolean>(false);
+
+  const closeAudioContext = useCallback(() => {
+    const ctx = audioCtxRef.current;
+    audioCtxRef.current = null;
+    if (ctx && ctx.state !== "closed") {
+      ctx.close().catch(() => {});
+    }
+  }, []);
+
+  const playGentleBell = useCallback((nextPhase: Phase) => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state === "closed") return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
+    const freqMap: Record<Phase, number> = {
+      inhale: 432,
+      hold: 528,
+      exhale: 396,
+    };
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freqMap[nextPhase], now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.2);
+    } catch {
+      // Ignore synthesis errors on restricted environments
+    }
+  }, []);
+
+  const toggleChime = useCallback(() => {
+    setChimeEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        try {
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext })
+              .webkitAudioContext;
+          if (!AudioCtx) return false;
+          if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+            audioCtxRef.current = new AudioCtx();
+          }
+          skipNextChimeRef.current = true;
+          playGentleBell(phase);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      closeAudioContext();
+      return false;
+    });
+  }, [closeAudioContext, phase, playGentleBell]);
+
+  // Clean up AudioContext on modal close or unmount
+  useEffect(() => {
+    if (!isOpen) {
+      setChimeEnabled(false);
+      closeAudioContext();
+    }
+    return () => {
+      closeAudioContext();
+    };
+  }, [isOpen, closeAudioContext]);
+
+  // Trigger gentle chime on phase changes when enabled
+  useEffect(() => {
+    if (!isOpen || !chimeEnabled) return;
+    if (skipNextChimeRef.current) {
+      skipNextChimeRef.current = false;
+      return;
+    }
+    playGentleBell(phase);
+  }, [isOpen, chimeEnabled, phase, playGentleBell]);
 
   // Close on Escape
   useEffect(() => {
@@ -139,13 +229,50 @@ export default function BreathingExerciseModal({
                 </p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/10 rounded-full text-white/60 hover:text-white transition-colors"
-              aria-label="Close"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleChime}
+                aria-pressed={chimeEnabled}
+                aria-label={
+                  chimeEnabled
+                    ? isRtl
+                      ? "إيقاف جرس التنفس الهادئ"
+                      : "Mute gentle breath bell"
+                    : isRtl
+                    ? "تشغيل جرس التنفس الهادئ"
+                    : "Enable gentle breath bell"
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium transition-colors btn-press ${
+                  chimeEnabled
+                    ? "accent-pill"
+                    : "recessed-well theme-text-secondary hover:opacity-90"
+                }`}
+              >
+                {chimeEnabled ? (
+                  <Volume2 className="w-3.5 h-3.5" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {chimeEnabled
+                    ? isRtl
+                      ? "جرس"
+                      : "Bell"
+                    : isRtl
+                    ? "صامت"
+                    : "Muted"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 hover:bg-white/10 rounded-full text-white/60 hover:text-white transition-colors btn-press"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Animated Circle Container */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Trophy,
   Flame,
@@ -139,7 +139,7 @@ export default function BoardPage() {
         dir={isRtl ? "rtl" : "ltr"}
       >
         {/* Header */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -15 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
@@ -157,7 +157,7 @@ export default function BoardPage() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </m.div>
 
         {setupRequired && (
           <div className="glass rounded-2xl p-3.5 mb-5 border border-amber-400/35 text-xs theme-text-secondary">
@@ -181,7 +181,7 @@ export default function BoardPage() {
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
             <div className="p-3 recessed-well rounded-2xl">
-              <p className="text-xl font-bold theme-text-primary">
+              <p className="text-xl font-bold theme-text-primary tabular-nums">
                 {metrics.consistencyEntries}
               </p>
               <p className="text-[11px] theme-text-muted">
@@ -189,22 +189,24 @@ export default function BoardPage() {
               </p>
             </div>
             <div className="p-3 recessed-well rounded-2xl">
-              <p className="text-xl font-bold theme-text-primary">
+              <p className="text-xl font-bold theme-text-primary tabular-nums">
                 {metrics.activeDays}
               </p>
               <p className="text-[11px] theme-text-muted">{t("board.activeDays")}</p>
             </div>
             <div className="p-3 recessed-well rounded-2xl">
               <p
-                className={`text-xl font-bold ${
+                className={`text-xl font-bold tabular-nums ${
                   metrics.improvementDelta > 0
                     ? "stat-positive"
                     : "theme-text-primary"
                 }`}
               >
-                {metrics.improvementDelta > 0
-                  ? `+${metrics.improvementDelta}%`
-                  : "0%"}
+                <bdi dir="ltr">
+                  {metrics.improvementDelta > 0
+                    ? `+${metrics.improvementDelta}%`
+                    : "0%"}
+                </bdi>
               </p>
               <p className="text-[11px] theme-text-muted">{t("board.growthDelta")}</p>
             </div>
@@ -346,13 +348,13 @@ export default function BoardPage() {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 tabular-nums ${
                       row.rank === 1
                         ? "bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 shadow"
                         : "recessed-well theme-text-primary"
                     }`}
                   >
-                    #{row.rank}
+                    <bdi dir="ltr">#{row.rank}</bdi>
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -371,21 +373,21 @@ export default function BoardPage() {
                     <p className="text-[11px] theme-text-muted mt-0.5 flex flex-wrap items-center gap-1.5">
                       {activeTab === "improved" ? (
                         <>
-                          <span dir="ltr" className="inline-block font-semibold">
+                          <bdi dir="ltr" className="inline-block font-semibold tabular-nums">
                             {row.baselineWellness} → {row.recentWellness}
-                          </span>
+                          </bdi>
                           <span>·</span>
-                          <span>
+                          <span className="tabular-nums">
                             {row.activeDays} {t("board.activeDays")}
                           </span>
                         </>
                       ) : (
                         <>
-                          <span>
+                          <span className="tabular-nums">
                             🔥 {row.currentStreak} {t("stats.dayStreak")}
                           </span>
                           <span>·</span>
-                          <span>
+                          <span className="tabular-nums">
                             {row.activeDays} {t("board.activeDays")}
                           </span>
                         </>
@@ -395,11 +397,11 @@ export default function BoardPage() {
                 </div>
 
                 {activeTab === "improved" ? (
-                  <span className="text-sm font-extrabold stat-positive shrink-0">
-                    +{row.improvementDelta}%
+                  <span className="text-sm font-extrabold stat-positive shrink-0 tabular-nums">
+                    <bdi dir="ltr">+{row.improvementDelta}%</bdi>
                   </span>
                 ) : (
-                  <span className="text-sm font-extrabold theme-text-primary shrink-0">
+                  <span className="text-sm font-extrabold theme-text-primary shrink-0 tabular-nums">
                     {row.consistencyEntries}{" "}
                     <span className="text-[11px] font-normal theme-text-muted">
                       {t("history.entries")}

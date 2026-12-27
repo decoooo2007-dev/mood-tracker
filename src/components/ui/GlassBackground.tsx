@@ -1,15 +1,57 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { DEFAULT_PALETTE_ID, getStoredAppearance } from "@/lib/theme";
+import SunlitTerraceCanvas from "@/components/ui/SunlitTerraceCanvas";
 
 interface GlassBackgroundProps {
   children: React.ReactNode;
+  hideNavPadding?: boolean;
 }
 
-export default function GlassBackground({ children }: GlassBackgroundProps) {
-  // Desktop Crystal Pearl spotlight with cached .glass elements and rects (updated only on scroll/resize/DOM change)
+interface BackgroundAppearance {
+  paletteId: number;
+  isDark: boolean;
+}
+
+const SCENIC_PALETTE_ID = 9;
+
+export default function GlassBackground({
+  children,
+  hideNavPadding = false,
+}: GlassBackgroundProps) {
+  const [appearance, setAppearance] = useState<BackgroundAppearance>({
+    paletteId: DEFAULT_PALETTE_ID,
+    isDark: false,
+  });
+
+  useEffect(() => {
+    const syncAppearance = () => {
+      const next = getStoredAppearance();
+      const isDark = next.theme === "dark";
+      setAppearance((prev) =>
+        prev.paletteId === next.paletteId && prev.isDark === isDark
+          ? prev
+          : { paletteId: next.paletteId, isDark }
+      );
+    };
+
+    syncAppearance();
+
+    window.addEventListener("moodflow-appearance-change", syncAppearance);
+    window.addEventListener("storage", syncAppearance);
+    return () => {
+      window.removeEventListener("moodflow-appearance-change", syncAppearance);
+      window.removeEventListener("storage", syncAppearance);
+    };
+  }, []);
+
+  const isScenic = appearance.paletteId === SCENIC_PALETTE_ID;
+
+  // Desktop Crystal Pearl spotlight (disabled for Sunlit Terrace scenic canvas to save CPU)
   useEffect(() => {
     if (
+      isScenic ||
       typeof window === "undefined" ||
       typeof window.matchMedia !== "function" ||
       !window.matchMedia("(pointer: fine)").matches
@@ -87,60 +129,63 @@ export default function GlassBackground({ children }: GlassBackgroundProps) {
       window.removeEventListener("scroll", markDirty, true);
       window.removeEventListener("resize", markDirty);
     };
-  }, []);
+  }, [isScenic]);
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Fixed Gradient Mesh + Hardware-Accelerated Atmospheric Blobs (Nile Sapphire x Gold Default) */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div
-          className="absolute inset-0 transition-colors duration-700"
-          style={{
-            background:
-              "linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-mid), var(--bg-gradient-end))",
-          }}
-        />
-        <div
-          className="mf-blob-1 absolute w-[780px] h-[780px] rounded-full transition-colors duration-700"
-          style={{
-            background: "radial-gradient(circle, var(--blob-1) 0%, transparent 70%)",
-            top: "-18%",
-            left: "-8%",
-          }}
-        />
-        <div
-          className="mf-blob-2 absolute w-[620px] h-[620px] rounded-full transition-colors duration-700"
-          style={{
-            background: "radial-gradient(circle, var(--blob-2) 0%, transparent 70%)",
-            bottom: "-12%",
-            right: "-6%",
-          }}
-        />
-        <div
-          className="mf-blob-3 absolute w-[520px] h-[520px] rounded-full transition-colors duration-700"
-          style={{
-            background: "radial-gradient(circle, var(--blob-3) 0%, transparent 70%)",
-            top: "42%",
-            left: "42%",
-          }}
-        />
-        {/* Floating decorative crystal particles (zero nested backdrop-blur overdraw) */}
-        {[...Array(4)].map((_, i) => (
+    <div className="min-h-[100dvh] w-full relative overflow-x-clip">
+      {isScenic ? (
+        <SunlitTerraceCanvas isDark={appearance.isDark} />
+      ) : (
+        <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
           <div
-            key={i}
-            className="mf-particle absolute w-3.5 h-3.5 rounded-full bg-white/15"
+            className="absolute inset-0 transition-colors duration-700"
             style={{
-              top: `${18 + i * 18}%`,
-              left: `${12 + i * 21}%`,
-              animationDuration: `${3.8 + i * 0.7}s`,
-              animationDelay: `${i * 0.45}s`,
+              background:
+                "linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-mid), var(--bg-gradient-end))",
             }}
           />
-        ))}
-      </div>
+          <div
+            className="mf-blob-1 absolute w-[780px] h-[780px] rounded-full transition-colors duration-700"
+            style={{
+              background: "radial-gradient(circle, var(--blob-1) 0%, transparent 70%)",
+              top: "-18%",
+              left: "-8%",
+            }}
+          />
+          <div
+            className="mf-blob-2 absolute w-[620px] h-[620px] rounded-full transition-colors duration-700"
+            style={{
+              background: "radial-gradient(circle, var(--blob-2) 0%, transparent 70%)",
+              bottom: "-12%",
+              right: "-6%",
+            }}
+          />
+          <div
+            className="mf-blob-3 absolute w-[520px] h-[520px] rounded-full transition-colors duration-700"
+            style={{
+              background: "radial-gradient(circle, var(--blob-3) 0%, transparent 70%)",
+              top: "42%",
+              left: "42%",
+            }}
+          />
+          {/* Floating decorative crystal particles (zero nested backdrop-blur overdraw) */}
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className="mf-particle absolute w-3.5 h-3.5 rounded-full bg-white/15"
+              style={{
+                top: `${18 + i * 18}%`,
+                left: `${12 + i * 21}%`,
+                animationDuration: `${3.8 + i * 0.7}s`,
+                animationDelay: `${i * 0.45}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
 
-      {/* Content — single bottom clearance for floating pill navigation */}
-      <div className="relative z-10 pb-24">
+      {/* Content — optional bottom clearance for floating pill navigation */}
+      <div className={hideNavPadding ? "relative z-10 w-full" : "relative z-10 w-full pb-24"}>
         {children}
       </div>
     </div>

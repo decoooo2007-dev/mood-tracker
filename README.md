@@ -6,8 +6,8 @@ MoodFlow is a privacy-first, bilingual (`English` & `العربية`) emotional 
 
 ## Key Capabilities
 
-### 1. Vision Crystal Design & Nile Sapphire × Gold Theme (`src/lib/theme.ts`)
-- **Default Palette (`#4 Nile Sapphire × Gold`)**: Coherent multi-hue Dark (`#060C1A`) and Light (`#EFF6FF`) palettes with 8 selectable themes in Settings.
+### 1. Sunlit Terrace Coastal Canvas & Themes (`src/lib/theme.ts`)
+- **Default Palette (`#9 Sunlit Terrace`)**: Light-first coastal palette backed by a 240-frame coastal canvas animation, alongside 8 selectable palettes (including `#4 Nile Sapphire`) in Settings.
 - **Tactile Component Materials**:
   - **Mood Buttons**: `Hybrid Orb-Keycaps` (default), `3D Keycaps`, or `Glowing Orbs`.
   - **Intensity Slider**: `Thick Capsule` recessed-well slider (`1%–100%`).
@@ -32,7 +32,8 @@ MoodFlow is a privacy-first, bilingual (`English` & `العربية`) emotional 
 
 ### 4. Defense-in-Depth Security Architecture
 - **Password Hashing**: `bcryptjs` (12 salt rounds) with constant-time `DUMMY_BCRYPT_HASH` missing-user equalization and automatic zero-downtime upgrade from legacy SHA-256 hashes (`src/lib/server-auth.ts`).
-- **Session Management**: `HS256` signed JWTs stored in `HttpOnly; Secure; SameSite=Lax` cookies (`src/lib/jwt.ts`) verified in Edge Middleware (`src/middleware.ts`) with strict CSRF `Origin === Host` enforcement on all mutating `/api/*` requests.
+- **Session Management**: `HS256` signed JWTs stored in `HttpOnly; Secure; SameSite=Lax` cookies (`src/lib/jwt.ts`) verified in Next.js 16 `src/proxy.ts` with per-request nonce-based Content Security Policy (CSP) headers and strict CSRF `Origin === Host` enforcement on all mutating `/api/*` requests. Protected API routes validate `token_version` against the database via `validateSessionTokenVersion` (`src/lib/server-auth.ts`).
+- **Route Group Hygiene**: Authenticated app screens (`/`, `/history`, `/board`, `/settings`) live under the `src/app/(app)/` route group so `AppLockGate` and `NotificationScheduler` wrap only logged-in views while public routes (`/login`, `/privacy`, `/terms`, `/offline`, `/feedback`) stay lightweight and unblocked.
 - **Client-Side End-to-End Encryption (`E2EE`)**: Journal notes (`text`) are encrypted client-side using WebCrypto `PBKDF2-HMAC-SHA256` (`100,000` iterations) + `AES-256-GCM` with random 96-bit IVs (`enc:v1:<iv>:<ciphertext>`) before leaving the browser (`src/lib/crypto-vault.ts`).
 - **Database Security & Supabase Vault**: Row-Level Security (`ENABLE` + `FORCE ROW LEVEL SECURITY`) with `REVOKE ALL FROM anon, authenticated` on all tables, plus `supabase_vault` encrypted secrets support (`supabase/schema.sql`).
 - **Rate Limiting & Sanitization**: Sliding-window rate limiting across all API routes (`src/lib/rate-limit.ts`), Zod schema validation, HTML escaping (`escapeHtml`), and RFC-4180 + OWASP CSV formula injection sanitization (`sanitizeCsvCell`).

@@ -30,11 +30,12 @@ export interface ThemePalette {
   nameEn: string;
   nameAr: string;
   swatch: string;
+  isScenicCanvas?: boolean;
   dark: PaletteVariant;
   light: PaletteVariant;
 }
 
-export const DEFAULT_PALETTE_ID = 4; // Nile Sapphire x Gold
+export const DEFAULT_PALETTE_ID = 9; // Sunlit Terrace
 export const DEFAULT_MOOD_STYLE: MoodButtonStyle = "hybrid";
 export const DEFAULT_SPOTLIGHT_STYLE: SpotlightStyle = "classic";
 
@@ -44,6 +45,54 @@ export const SPOTLIGHT_STORAGE_KEY = "moodflow-spotlight";
 export const MOOD_REACTIVE_STORAGE_KEY = "moodflow-mood-reactive";
 
 export const PALETTES: ThemePalette[] = [
+  {
+    id: 9,
+    nameEn: "Sunlit Terrace",
+    nameAr: "شرفة الشمس الساحلية",
+    swatch: "linear-gradient(135deg, #cde4ef, #198a96, #d46b5a)",
+    isScenicCanvas: true,
+    light: {
+      bgPrimary: "#cde4ef",
+      bgStart: "#d9ecf5",
+      bgMid: "#eef7fa",
+      bgEnd: "#f6efe4",
+      blob1: "rgba(25, 138, 150, 0.18)",
+      blob2: "rgba(22, 133, 114, 0.14)",
+      blob3: "rgba(212, 107, 90, 0.12)",
+      accentFrom: "#198a96",
+      accentVia: "#168572",
+      accentTo: "#d46b5a",
+      accentSolid: "#198a96",
+      accentSoft: "rgba(25, 138, 150, 0.12)",
+      accentBorder: "rgba(25, 138, 150, 0.30)",
+      accentText: "#0f3142",
+      spotPrism: "rgba(25, 138, 150, 0.14)",
+      cardBase: "rgba(255, 255, 255, 0.84)",
+      lightShadow: "rgba(15, 49, 66, 0.16)",
+      chartStroke: "#198a96",
+      chartDot: "#d46b5a",
+    },
+    dark: {
+      bgPrimary: "#0a1924",
+      bgStart: "#091822",
+      bgMid: "#0f2838",
+      bgEnd: "#152b34",
+      blob1: "rgba(34, 166, 179, 0.24)",
+      blob2: "rgba(27, 163, 141, 0.20)",
+      blob3: "rgba(224, 122, 104, 0.16)",
+      accentFrom: "#22a6b3",
+      accentVia: "#1ba38d",
+      accentTo: "#e07a68",
+      accentSolid: "#22a6b3",
+      accentSoft: "rgba(34, 166, 179, 0.22)",
+      accentBorder: "rgba(56, 189, 198, 0.44)",
+      accentText: "#cdeff2",
+      spotPrism: "rgba(34, 166, 179, 0.18)",
+      cardBase: "rgba(12, 30, 44, 0.72)",
+      chartStroke: "#38BDF8",
+      chartDot: "#E07A68",
+    },
+  },
   {
     id: 4,
     nameEn: "Nile Sapphire",
@@ -445,15 +494,16 @@ export function getPaletteById(id: number): ThemePalette {
 export function getStoredAppearance(): AppearanceState {
   if (typeof window === "undefined") {
     return {
-      theme: "dark",
+      theme: "light",
       paletteId: DEFAULT_PALETTE_ID,
       moodStyle: DEFAULT_MOOD_STYLE,
       spotlightStyle: DEFAULT_SPOTLIGHT_STYLE,
-      moodReactive: false,
+      moodReactive: true,
     };
   }
 
-  const storedTheme = localStorage.getItem("moodflow-theme") === "light" ? "light" : "dark";
+  const rawTheme = localStorage.getItem("moodflow-theme");
+  const storedTheme = rawTheme === "dark" ? "dark" : "light";
   const rawPal = Number(localStorage.getItem(PALETTE_STORAGE_KEY) || DEFAULT_PALETTE_ID);
   const paletteId = PALETTES.some((p) => p.id === rawPal) ? rawPal : DEFAULT_PALETTE_ID;
 
@@ -530,12 +580,36 @@ export function applyAppearanceTokens(
   root.classList.toggle("light", isLight);
   root.classList.toggle("dark", !isLight);
 
+  if (appearance.paletteId === 9) {
+    root.setAttribute("data-scenic", "sunlit-terrace");
+  } else {
+    root.removeAttribute("data-scenic");
+  }
+
+  const isScenicLight = appearance.paletteId === 9 && isLight;
+
   root.style.setProperty("--bg-primary", cfg.bgPrimary);
   root.style.setProperty("--bg-card-base", cfg.cardBase);
-  root.style.setProperty("--text-primary", isLight ? "#0F172A" : "#FFFFFF");
-  root.style.setProperty("--text-secondary", isLight ? "#334155" : "rgba(255, 255, 255, 0.72)");
-  root.style.setProperty("--text-tertiary", isLight ? "#64748B" : "rgba(255, 255, 255, 0.50)");
-  root.style.setProperty("--border-color", isLight ? "rgba(255, 255, 255, 0.90)" : "rgba(255, 255, 255, 0.22)");
+  root.style.setProperty(
+    "--text-primary",
+    isScenicLight ? "#0f3142" : isLight ? "#0F172A" : "#FFFFFF"
+  );
+  root.style.setProperty(
+    "--text-secondary",
+    isScenicLight ? "#2a5366" : isLight ? "#334155" : "rgba(255, 255, 255, 0.72)"
+  );
+  root.style.setProperty(
+    "--text-tertiary",
+    isScenicLight ? "#4b7283" : isLight ? "#64748B" : "rgba(255, 255, 255, 0.50)"
+  );
+  root.style.setProperty(
+    "--border-color",
+    isScenicLight
+      ? "rgba(255, 255, 255, 0.94)"
+      : isLight
+      ? "rgba(255, 255, 255, 0.90)"
+      : "rgba(255, 255, 255, 0.22)"
+  );
 
   root.style.setProperty("--bg-gradient-start", cfg.bgStart);
   root.style.setProperty("--bg-gradient-mid", cfg.bgMid);

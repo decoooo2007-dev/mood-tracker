@@ -637,7 +637,7 @@ describe("Phase 2: Strict BiDi Purity on all Arabic Translations", () => {
 describe("Security Hardening: CSRF Origin & Middleware Protection", () => {
   it("blocks cross-origin mutating API requests with 403 CSRF_REJECTED and blocks unauthenticated /api/ai", async () => {
     const { NextRequest } = await import("next/server");
-    const { middleware } = await import("@/middleware");
+    const { proxy } = await import("@/proxy");
 
     // 1. Cross-origin POST to /api/entries must be blocked with 403
     const crossOriginReq = new NextRequest("https://moodflow.example.com/api/entries", {
@@ -647,7 +647,7 @@ describe("Security Hardening: CSRF Origin & Middleware Protection", () => {
         origin: "https://evil-attacker.com",
       },
     });
-    const csrfRes = await middleware(crossOriginReq);
+    const csrfRes = await proxy(crossOriginReq);
     expect(csrfRes.status).toBe(403);
     const csrfBody = await csrfRes.json();
     expect(csrfBody.code).toBe("CSRF_REJECTED");
@@ -660,7 +660,7 @@ describe("Security Hardening: CSRF Origin & Middleware Protection", () => {
         origin: "https://moodflow.example.com",
       },
     });
-    const aiRes = await middleware(unauthAiReq);
+    const aiRes = await proxy(unauthAiReq);
     expect(aiRes.status).toBe(401);
 
     // 3. /apple-icon must be publicly accessible for iOS PWA home screen fetching
@@ -668,7 +668,7 @@ describe("Security Hardening: CSRF Origin & Middleware Protection", () => {
       method: "GET",
       headers: { host: "moodflow.example.com" },
     });
-    const appleIconRes = await middleware(appleIconReq);
+    const appleIconRes = await proxy(appleIconReq);
     expect(appleIconRes.status).toBe(200);
   });
 });
@@ -924,12 +924,14 @@ describe("Track 3: Tag Correlations & Editable Factor Preferences", () => {
 });
 
 describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
-  it("sets palette #4 Nile Sapphire first as default with clean flagship names and Arabic BiDi purity", async () => {
+  it("sets palette #9 Sunlit Terrace first as default while preserving #4 Nile Sapphire and Arabic BiDi purity", async () => {
     const { DEFAULT_PALETTE_ID, PALETTES, getPaletteById } = await import("@/lib/theme");
 
-    expect(DEFAULT_PALETTE_ID).toBe(4);
-    expect(PALETTES).toHaveLength(8);
-    expect(PALETTES[0].id).toBe(4);
+    expect(DEFAULT_PALETTE_ID).toBe(9);
+    expect(PALETTES).toHaveLength(9);
+    expect(PALETTES[0].id).toBe(9);
+    expect(getPaletteById(9).nameEn).toBe("Sunlit Terrace");
+    expect(getPaletteById(9).isScenicCanvas).toBe(true);
     expect(getPaletteById(4).nameEn).toBe("Nile Sapphire");
 
     for (const pal of PALETTES) {
@@ -939,7 +941,7 @@ describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
     }
   });
 
-  it("enforces the Automatic Mode-Aware Aura Rule (moodReactive OFF in Dark Mode, ON in Light Mode by default)", async () => {
+  it("enforces the Automatic Mode-Aware Aura Rule (unset -> light + Sunlit Terrace + moodReactive ON, dark -> OFF)", async () => {
     const { getStoredAppearance, MOOD_REACTIVE_STORAGE_KEY } = await import("@/lib/theme");
     const store = new Map<string, string>();
     globalThis.window = globalThis as unknown as Window & typeof globalThis;
@@ -958,26 +960,61 @@ describe("Track 2: Nile Sapphire Default Palette & BiDi Purity", () => {
       length: 0,
     } as Storage;
 
-    // 1. Default Dark Mode -> moodReactive is automatically false (OFF)
+    // 1. Unset localStorage -> Light Mode + Sunlit Terrace (#9) + moodReactive ON
+    store.clear();
+    const defaultAppearance = getStoredAppearance();
+    expect(defaultAppearance.theme).toBe("light");
+    expect(defaultAppearance.paletteId).toBe(9);
+    expect(defaultAppearance.moodStyle).toBe("hybrid");
+    expect(defaultAppearance.moodReactive).toBe(true);
+
+    // 2. Explicit Dark Mode -> moodReactive is automatically false (OFF)
     store.set("moodflow-theme", "dark");
     store.delete(MOOD_REACTIVE_STORAGE_KEY);
     const darkAppearance = getStoredAppearance();
     expect(darkAppearance.theme).toBe("dark");
-    expect(darkAppearance.paletteId).toBe(4);
+    expect(darkAppearance.paletteId).toBe(9);
     expect(darkAppearance.moodStyle).toBe("hybrid");
     expect(darkAppearance.moodReactive).toBe(false);
 
-    // 2. Light Mode -> moodReactive is automatically true (ON)
+    // 3. Explicit Light Mode -> moodReactive is automatically true (ON)
     store.set("moodflow-theme", "light");
     store.delete(MOOD_REACTIVE_STORAGE_KEY);
     const lightAppearance = getStoredAppearance();
     expect(lightAppearance.theme).toBe("light");
     expect(lightAppearance.moodReactive).toBe(true);
 
-    // 3. Explicit override is respected
+    // 4. Explicit override is respected
     store.set(MOOD_REACTIVE_STORAGE_KEY, "true");
     store.set("moodflow-theme", "dark");
     expect(getStoredAppearance().moodReactive).toBe(true);
+  });
+});
+
+describe("Sunlit Terrace 240-Frame Engine (terrace-frames.ts)", () => {
+  it("exports frame counts, formats clamped WebP paths, and builds a full unique priority order", async () => {
+    const {
+      TERRACE_TOTAL_FRAMES,
+      TERRACE_REDUCED_FRAME_INDEX,
+      getTerraceFramePath,
+      buildTerracePriorityOrder,
+    } = await import("@/lib/terrace-frames");
+
+    expect(TERRACE_TOTAL_FRAMES).toBe(240);
+    expect(TERRACE_REDUCED_FRAME_INDEX).toBe(119);
+    expect(getTerraceFramePath(0)).toBe("/media/terrace/frame_001.webp");
+    expect(getTerraceFramePath(239)).toBe("/media/terrace/frame_240.webp");
+    expect(getTerraceFramePath(-10)).toBe("/media/terrace/frame_001.webp");
+    expect(getTerraceFramePath(999)).toBe("/media/terrace/frame_240.webp");
+
+    const order = buildTerracePriorityOrder(240);
+    expect(order).toHaveLength(240);
+    expect(order.slice(0, 4)).toEqual([0, 239, 24, 48]);
+    expect(new Set(order).size).toBe(240);
+    expect(Math.min(...order)).toBe(0);
+    expect(Math.max(...order)).toBe(239);
+
+    expect(buildTerracePriorityOrder(0)).toEqual([]);
   });
 });
 
@@ -1058,6 +1095,7 @@ describe("Gate 3 (test-guard): Auth, JWT, Time Classifier & API Row Validation",
     expect(verified).toEqual({
       userId: "429ad010-e650-4c6f-a7d6-3d84fbd90893",
       username: "deco",
+      tv: 1,
     });
 
     const tampered = `${token.slice(0, -4)}xxxx`;
@@ -1348,14 +1386,14 @@ describe("Anonymous Community Board & Anti-Cheat Engine (leaderboard.ts & Middle
   });
 
   it("blocks unauthenticated requests to /board and /api/leaderboard in middleware", async () => {
-    const { middleware } = await import("@/middleware");
+    const { proxy } = await import("@/proxy");
     const { NextRequest } = await import("next/server");
 
-    const boardRes = await middleware(new NextRequest("http://localhost:3000/board"));
+    const boardRes = await proxy(new NextRequest("http://localhost:3000/board"));
     expect(boardRes.status).toBe(307);
     expect(boardRes.headers.get("location")).toContain("/login");
 
-    const apiRes = await middleware(new NextRequest("http://localhost:3000/api/leaderboard"));
+    const apiRes = await proxy(new NextRequest("http://localhost:3000/api/leaderboard"));
     expect(apiRes.status).toBe(401);
   });
 });

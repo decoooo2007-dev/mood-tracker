@@ -1,4 +1,4 @@
-// Hybrid Upstash Redis REST / Bounded In-Memory Sliding-Window Rate Limiter
+// Hybrid Supabase RPC (UNLOGGED buckets) / Bounded In-Memory Rate Limiter
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -30,6 +30,11 @@ function pruneBuckets(now: number): void {
 }
 
 export function getClientIp(request: Request): string {
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
@@ -79,45 +84,55 @@ function checkMemoryRateLimit(
   };
 }
 
+function canUseSupabaseRpc(): boolean {
+  if (process.env.NODE_ENV === "test" || process.env.VITEST === "true") {
+    return false;
+  }
+  return Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  );
+}
+
 export async function checkRateLimit(
   key: string,
   limit: number = 10,
   windowMs: number = 15 * 60_000
 ): Promise<RateLimitResult> {
-  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (upstashUrl && upstashToken) {
+  if (canUseSupabaseRpc()) {
     try {
-      const now = Date.now();
-      const windowKey = `rl:${key}:${Math.floor(now / windowMs)}`;
-      const ttlSeconds = Math.ceil(windowMs / 1000);
-
-      const res = await fetch(`${upstashUrl.replace(/\/$/, "")}/pipeline`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${upstashToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify([
-          ["INCR", windowKey],
-          ["EXPIRE", windowKey, ttlSeconds, "NX"],
-        ]),
-        cache: "no-store",
+      const { supabaseAdmin } = await import("@/lib/server-supabase");
+      const { data, error } = await supabaseAdmin.rpc("check_rate_limit_rpc", {
+        p_key: key,
+        p_limit: limit,
+        p_window_ms: windowMs,
       });
 
-      if (res.ok) {
-        const results = (await res.json()) as Array<{ result?: number }>;
-        const count = Number(results?.[0]?.result ?? 1);
-        const resetAt = (Math.floor(now / windowMs) + 1) * windowMs;
-        return {
-          allowed: count <= limit,
-          remaining: Math.max(0, limit - count),
-          resetAt,
-        };
+      if (!error && data) {
+        const row = (Array.isArray(data) ? data[0] : data) as
+          | { allowed?: boolean; remaining?: number; reset_at?: number | string }
+          | undefined;
+        if (row && typeof row.allowed === "boolean") {
+          const parsedReset =
+            typeof row.reset_at === "number"
+              ? row.reset_at
+              : row.reset_at
+              ? Number(new Date(row.reset_at).getTime()) || Date.now() + windowMs
+              : Date.now() + windowMs;
+
+          return {
+            allowed: row.allowed,
+            remaining:
+              typeof row.remaining === "number"
+                ? Math.max(0, row.remaining)
+                : 0,
+            resetAt: parsedReset,
+          };
+        }
       }
+      // Fall back gracefully on 42883 (undefined function) / PGRST202 / RPC error
     } catch {
-      // Fall back to bounded in-memory sliding-window limiter on network failure
+      // Fall back gracefully to bounded in-memory sliding-window limiter
     }
   }
 

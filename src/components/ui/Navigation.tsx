@@ -63,18 +63,13 @@ export default function Navigation() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
-  if (
-    !user ||
-    pathname === "/login" ||
-    pathname === "/offline" ||
-    pathname.startsWith("/preview")
-  ) {
+  if (!user || pathname === "/login" || pathname === "/offline") {
     return null;
   }
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     setMobileMenuOpen(false);
-    signOut();
+    await signOut();
     router.push("/login");
   };
 
@@ -87,7 +82,7 @@ export default function Navigation() {
         <div
           aria-hidden="true"
           onClick={() => setMobileMenuOpen(false)}
-          className="sm:hidden fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
+          className="sm:hidden fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-[1px]"
         />
       )}
       <nav className="fixed bottom-4 sm:bottom-5 left-0 right-0 z-50 flex flex-col items-center pointer-events-none px-2.5">
@@ -104,7 +99,7 @@ export default function Navigation() {
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label={t(item.labelKey)}
-                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl text-[10px] font-semibold transition-all ${
+                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl text-[10px] font-semibold transition-[background-color,color,opacity,transform] ${
                     isActive
                       ? "accent-gradient-btn shadow-md"
                       : "recessed-well theme-text-primary hover:opacity-90"
@@ -133,7 +128,7 @@ export default function Navigation() {
                   key={item.href}
                   href={item.href}
                   aria-label={t(item.labelKey)}
-                  className={`relative flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full transition-all min-w-[62px] ${
+                  className={`relative flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full transition-[background-color,color,opacity,transform] min-w-[62px] ${
                     isActive
                       ? "theme-text-primary"
                       : "theme-text-secondary hover:opacity-100 opacity-75"

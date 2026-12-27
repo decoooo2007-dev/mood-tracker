@@ -33,8 +33,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
       pathname.startsWith("/login") ||
       pathname.startsWith("/privacy") ||
       pathname.startsWith("/terms") ||
-      pathname.startsWith("/offline") ||
-      pathname.startsWith("/preview")
+      pathname.startsWith("/offline")
     ) {
       setIsLocked(false);
       return;

@@ -209,28 +209,26 @@ export const getRelativeDate = (dateString: string, localeOverride?: Locale): st
 export const calculateStreak = (entries: { date: string }[]): number => {
   if (entries.length === 0) return 0;
 
-  const uniqueAsc = [...new Set(entries.map((e) => e.date))].sort();
+  const dateSet = new Set(entries.map((e) => e.date));
   const todayStr = toLocalDateStr(new Date());
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = toLocalDateStr(yesterday);
 
   // If there's no entry today or yesterday, streak is 0
-  const hasToday = uniqueAsc.includes(todayStr);
-  const hasYesterday = uniqueAsc.includes(yesterdayStr);
+  const hasToday = dateSet.has(todayStr);
+  const hasYesterday = dateSet.has(yesterdayStr);
   if (!hasToday && !hasYesterday) return 0;
 
   let streak = 1;
   const startDay = hasToday ? todayStr : yesterdayStr;
-  let currentDate = parseLocalDate(startDay);
+  const currentDate = parseLocalDate(startDay);
 
   while (true) {
-    const prevDate = new Date(currentDate);
-    prevDate.setDate(prevDate.getDate() - 1);
-    const prevStr = toLocalDateStr(prevDate);
-    if (uniqueAsc.includes(prevStr)) {
+    currentDate.setDate(currentDate.getDate() - 1);
+    const prevStr = toLocalDateStr(currentDate);
+    if (dateSet.has(prevStr)) {
       streak += 1;
-      currentDate = prevDate;
     } else {
       break;
     }

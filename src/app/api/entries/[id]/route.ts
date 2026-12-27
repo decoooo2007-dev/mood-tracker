@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/server-supabase";
-import { getSessionFromRequest } from "@/lib/jwt";
+import { validateSessionTokenVersion } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { analyzeSentiment } from "@/lib/sentiment";
 import { syncUserLeaderboardProfile } from "@/lib/server-leaderboard";
@@ -12,17 +12,26 @@ export const dynamic = "force-dynamic";
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ENTRY_SELECT_COLUMNS =
+  "id, user_id, date, time, mood, intensity, text, tags, sentiment_score, sentiment_keywords, created_at, updated_at";
+
+function clampSentimentScore(raw: unknown): number {
+  const num = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(-1, Math.min(1, num));
+}
+
 const UpdateEntrySchema = z.object({
   mood: z.string().min(1).optional(),
   intensity: z.number().min(1).max(100).optional(),
   text: z.string().max(15000).optional(),
   tags: z.array(z.string().max(50)).max(20).optional(),
-  sentiment_score: z.number().optional(),
-  sentiment_keywords: z.array(z.string()).optional(),
+  sentiment_score: z.number().finite().min(-1).max(1).optional(),
+  sentiment_keywords: z.array(z.string().max(64)).max(10).optional(),
   sentiment: z
     .object({
-      score: z.number().optional(),
-      keywords: z.array(z.string()).optional(),
+      score: z.number().finite().min(-1).max(1).optional(),
+      keywords: z.array(z.string().max(64)).max(10).optional(),
     })
     .optional(),
 });
@@ -31,13 +40,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`entries:write:${session.userId}`, 120, 60_000);
   if (!rate.allowed) {
@@ -97,24 +101,23 @@ export async function PATCH(
     const computed = isCiphertext
       ? { score: 0, keywords: [] as string[] }
       : analyzeSentiment(parsed.data.text);
-    updates.sentiment_score =
+    updates.sentiment_score = clampSentimentScore(
       parsed.data.sentiment_score ??
-      parsed.data.sentiment?.score ??
-      computed.score;
-    updates.sentiment_keywords =
-      parsed.data.sentiment_keywords ??
-      parsed.data.sentiment?.keywords ??
-      computed.keywords;
+        parsed.data.sentiment?.score ??
+        computed.score
+    );
+    updates.sentiment_keywords = [];
   } else {
     if (parsed.data.sentiment_score !== undefined) {
-      updates.sentiment_score = parsed.data.sentiment_score;
+      updates.sentiment_score = clampSentimentScore(parsed.data.sentiment_score);
     } else if (parsed.data.sentiment?.score !== undefined) {
-      updates.sentiment_score = parsed.data.sentiment.score;
+      updates.sentiment_score = clampSentimentScore(parsed.data.sentiment.score);
     }
-    if (parsed.data.sentiment_keywords !== undefined) {
-      updates.sentiment_keywords = parsed.data.sentiment_keywords;
-    } else if (parsed.data.sentiment?.keywords !== undefined) {
-      updates.sentiment_keywords = parsed.data.sentiment.keywords;
+    if (
+      parsed.data.sentiment_keywords !== undefined ||
+      parsed.data.sentiment?.keywords !== undefined
+    ) {
+      updates.sentiment_keywords = [];
     }
   }
 
@@ -127,7 +130,7 @@ export async function PATCH(
     .update(updates)
     .eq("id", id)
     .eq("user_id", session.userId)
-    .select("*")
+    .select(ENTRY_SELECT_COLUMNS)
     .maybeSingle();
 
   if (error) {
@@ -160,13 +163,8 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`entries:write:${session.userId}`, 120, 60_000);
   if (!rate.allowed) {

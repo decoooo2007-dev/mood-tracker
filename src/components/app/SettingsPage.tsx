@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useSyncStore } from "@/hooks/useSyncStore";
 import { useAuth, useLanguage } from "@/lib/providers";
 import {
@@ -74,6 +74,15 @@ export default function SettingsPage() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [isSigningOutAll, setIsSigningOutAll] = useState(false);
+  const [accountNotice, setAccountNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Appearance state (Curated Flagship Palettes; Mode-Aware Aura runs automatically)
@@ -93,7 +102,7 @@ export default function SettingsPage() {
   const stats = getStats();
 
   const currentSettings = settings || {
-    theme: "dark" as const,
+    theme: "light" as const,
     notifications: true,
     reminderTime: "21:00",
     language: "en",
@@ -237,16 +246,84 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await signOut();
     router.push("/login");
+  };
+
+  const handleSignOutAllDevices = async () => {
+    if (isSigningOutAll) return;
+    setIsSigningOutAll(true);
+    setAccountNotice(null);
+    try {
+      const res = await fetch("/api/auth/revoke-sessions", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        setAccountNotice({
+          type: "error",
+          text: t("settings.signOutAllError"),
+        });
+        return;
+      }
+      setAccountNotice({
+        type: "success",
+        text: t("settings.signOutAllConfirm"),
+      });
+      await signOut();
+      router.push("/login");
+    } catch {
+      setAccountNotice({
+        type: "error",
+        text: t("settings.signOutAllError"),
+      });
+    } finally {
+      setIsSigningOutAll(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isDeletingAccount) return;
+    if (!deleteAccountPassword) {
+      setDeleteAccountError(t("settings.deleteAccountPasswordPlaceholder"));
+      return;
+    }
+    setIsDeletingAccount(true);
+    setDeleteAccountError("");
+    try {
+      const res = await fetch("/api/auth/account", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: deleteAccountPassword }),
+      });
+      if (res.ok) {
+        setShowDeleteAccountModal(false);
+        setDeleteAccountPassword("");
+        await signOut();
+        router.push("/login");
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (res.status === 401 || data?.code === "INVALID_CREDENTIALS") {
+        setDeleteAccountError(t("settings.deleteAccountInvalidPassword"));
+      } else {
+        setDeleteAccountError(t("settings.deleteAccountError"));
+      }
+    } catch {
+      setDeleteAccountError(t("settings.deleteAccountError"));
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   if (isLoading) {
     return (
       <GlassBackground>
-        <div className="flex items-center justify-center min-h-screen">
-          <motion.div
+        <div className="flex items-center justify-center min-h-[100dvh]">
+          <m.div
             className="w-12 h-12 border-4 border-t-transparent rounded-full"
             style={{ borderColor: "var(--accent-solid)", borderTopColor: "transparent" }}
             animate={{ rotate: 360 }}
@@ -261,7 +338,7 @@ export default function SettingsPage() {
     <GlassBackground>
       <div className="max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-10" dir={isRtl ? "rtl" : "ltr"}>
         {/* Header */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
@@ -270,11 +347,11 @@ export default function SettingsPage() {
             {t("settings.title")}
           </h1>
           <p className="theme-text-secondary text-sm">{t("settings.customize")}</p>
-        </motion.div>
+        </m.div>
 
         {/* Account Card */}
         {user && (
-          <motion.div
+          <m.div
             className="mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -283,38 +360,104 @@ export default function SettingsPage() {
             <h2 className="text-xs font-semibold theme-text-muted uppercase tracking-wider mb-2.5">
               {t("settings.account")}
             </h2>
-            <div className="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full accent-avatar flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0">
-                  <User className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="theme-text-primary font-semibold text-sm truncate">
-                      @{user.username}
-                    </p>
-                    <MembershipBadge tier={user.subscriptionTier || "free"} size="sm" />
+            <div className="glass rounded-2xl overflow-hidden shadow-sm divide-y divide-white/10">
+              <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-full accent-avatar flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0">
+                    <User className="w-5 h-5" />
                   </div>
-                  <p className="theme-text-muted text-xs mt-0.5">
-                    {stats.totalEntries} {t("history.entriesRecorded")}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="theme-text-primary font-semibold text-sm truncate">
+                        @{user.username}
+                      </p>
+                      <MembershipBadge tier={user.subscriptionTier || "free"} size="sm" />
+                    </div>
+                    <p className="theme-text-muted text-xs mt-0.5">
+                      {stats.totalEntries} {t("history.entriesRecorded")}
+                    </p>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl recessed-well theme-text-primary text-xs font-medium transition-opacity hover:opacity-90 shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{t("settings.signOut")}</span>
+                </button>
               </div>
+
+              {accountNotice && (
+                <div
+                  className={`px-4 py-3 flex items-center gap-2.5 text-xs font-medium ${
+                    accountNotice.type === "success"
+                      ? "bg-emerald-500/15 stat-positive"
+                      : "bg-red-500/15 stat-negative"
+                  }`}
+                >
+                  {accountNotice.type === "success" ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{accountNotice.text}</span>
+                </div>
+              )}
 
               <button
                 type="button"
-                onClick={handleSignOut}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl recessed-well theme-text-primary text-xs font-medium transition-opacity hover:opacity-90 shrink-0"
+                onClick={handleSignOutAllDevices}
+                disabled={isSigningOutAll}
+                className="w-full p-4 flex items-center justify-between hover:bg-white/5 transition-colors text-start disabled:opacity-60"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>{t("settings.signOut")}</span>
+                <div className="flex items-center gap-3">
+                  <Shield className="w-5 h-5" style={{ color: "var(--accent-solid)" }} />
+                  <div>
+                    <p className="theme-text-primary font-medium text-sm">
+                      {t("settings.signOutAll")}
+                    </p>
+                    <p className="theme-text-secondary text-xs">
+                      {t("settings.signOutAllDesc")}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className={`w-4 h-4 theme-text-muted ${isRtl ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteAccountPassword("");
+                  setDeleteAccountError("");
+                  setShowDeleteAccountModal(true);
+                }}
+                className="w-full p-4 flex items-center justify-between hover:bg-red-500/10 transition-colors text-start"
+              >
+                <div className="flex items-center gap-3">
+                  <Trash2 className="w-5 h-5 text-red-400" />
+                  <div>
+                    <p className="stat-negative font-medium text-sm">
+                      {t("settings.deleteAccount")}
+                    </p>
+                    <p className="theme-text-secondary text-xs">
+                      {t("settings.deleteAccountDesc")}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className={`w-4 h-4 text-red-400/60 ${isRtl ? "rotate-180" : ""}`}
+                />
               </button>
             </div>
-          </motion.div>
+          </m.div>
         )}
 
         {/* Appearance (Curated Flagship: Theme + Atmospheric Palettes) */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -407,9 +550,18 @@ export default function SettingsPage() {
                           {isRtl ? pal.nameAr : pal.nameEn}
                         </span>
                       </span>
-                      {isDefault && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 theme-text-muted shrink-0">
-                          {isRtl ? "الافتراضي" : "Default"}
+                      {(isDefault || pal.isScenicCanvas) && (
+                        <span className="flex items-center gap-1 shrink-0">
+                          {pal.isScenicCanvas && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full accent-pill font-semibold whitespace-nowrap">
+                              {t("appearance.scenicBadge")}
+                            </span>
+                          )}
+                          {isDefault && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 theme-text-muted whitespace-nowrap">
+                              {isRtl ? "الافتراضي" : "Default"}
+                            </span>
+                          )}
                         </span>
                       )}
                     </button>
@@ -418,10 +570,10 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Reminders / Notifications */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -452,7 +604,7 @@ export default function SettingsPage() {
                 }`}
                 aria-label="Toggle reminder"
               >
-                <motion.div
+                <m.div
                   className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow"
                   animate={{
                     left: currentSettings.notifications ? "22px" : "2px",
@@ -479,10 +631,10 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Security & App Lock */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -513,7 +665,7 @@ export default function SettingsPage() {
                 }`}
                 aria-label="Toggle App Lock"
               >
-                <motion.div
+                <m.div
                   className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow"
                   animate={{
                     left: appLockEnabled ? "22px" : "2px",
@@ -523,10 +675,10 @@ export default function SettingsPage() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Data & Export */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -647,10 +799,10 @@ export default function SettingsPage() {
               />
             </button>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Wellness & Crisis Helplines (Deduplicated Numbers: 16328, 123, 988) */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -682,7 +834,7 @@ export default function SettingsPage() {
 
             <AnimatePresence>
               {showHelplines && (
-                <motion.div
+                <m.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -739,14 +891,14 @@ export default function SettingsPage() {
                   <p className="theme-text-muted text-[11px] pt-1 leading-relaxed">
                     {t("helpline.note")}
                   </p>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Feedback Link */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -776,10 +928,10 @@ export default function SettingsPage() {
               />
             </Link>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* About & Legal */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -827,7 +979,7 @@ export default function SettingsPage() {
               />
             </Link>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Clear Data Confirmation Modal */}
         <AnimatePresence>
@@ -837,7 +989,7 @@ export default function SettingsPage() {
               role="dialog"
               aria-modal="true"
             >
-              <motion.div
+              <m.div
                 className="w-full max-w-sm glass-modal rounded-3xl border border-white/20 p-6 text-center shadow-2xl"
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -868,7 +1020,7 @@ export default function SettingsPage() {
                     {t("settings.deleteAll")}
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
             </div>
           )}
 
@@ -879,7 +1031,7 @@ export default function SettingsPage() {
               role="dialog"
               aria-modal="true"
             >
-              <motion.div
+              <m.div
                 className="w-full max-w-xs glass-modal rounded-3xl border border-white/20 p-6 text-center shadow-2xl"
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -949,7 +1101,86 @@ export default function SettingsPage() {
                     {pinStep === "enter" ? t("entry.save") : t("lock.setPin")}
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
+            </div>
+          )}
+
+          {/* Delete Account Password Confirmation Modal */}
+          {showDeleteAccountModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+              role="dialog"
+              aria-modal="true"
+            >
+              <m.form
+                onSubmit={handleDeleteAccount}
+                className="w-full max-w-sm glass-modal rounded-3xl border border-white/20 p-6 text-center shadow-2xl"
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+              >
+                <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto mb-3">
+                  <Trash2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold mb-1 theme-text-primary">
+                  {t("settings.deleteAccountTitle")}
+                </h3>
+                <p className="theme-text-secondary text-xs mb-4 leading-relaxed">
+                  {t("settings.deleteAccountWarning")}
+                </p>
+
+                <div className="text-start mb-4">
+                  <label
+                    htmlFor="delete-account-password"
+                    className="block text-xs font-medium theme-text-secondary mb-1.5"
+                  >
+                    {t("settings.deleteAccountPasswordLabel")}
+                  </label>
+                  <input
+                    id="delete-account-password"
+                    type="password"
+                    autoComplete="current-password"
+                    autoFocus
+                    value={deleteAccountPassword}
+                    onChange={(e) => {
+                      setDeleteAccountPassword(e.target.value);
+                      setDeleteAccountError("");
+                    }}
+                    placeholder={t("settings.deleteAccountPasswordPlaceholder")}
+                    className="w-full px-3.5 py-2.5 recessed-well rounded-xl outline-none text-sm theme-text-primary"
+                  />
+                </div>
+
+                {deleteAccountError && (
+                  <p className="text-xs text-red-400 mb-3 font-medium">
+                    {deleteAccountError}
+                  </p>
+                )}
+
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    disabled={isDeletingAccount}
+                    onClick={() => {
+                      setShowDeleteAccountModal(false);
+                      setDeleteAccountPassword("");
+                      setDeleteAccountError("");
+                    }}
+                    className="flex-1 py-2.5 rounded-xl recessed-well theme-text-primary font-medium text-sm disabled:opacity-50"
+                  >
+                    {t("settings.cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isDeletingAccount || !deleteAccountPassword}
+                    className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white keep-white font-medium text-sm transition-colors disabled:opacity-50"
+                  >
+                    {isDeletingAccount
+                      ? t("settings.deleteAccountDeleting")
+                      : t("settings.deleteAccountConfirm")}
+                  </button>
+                </div>
+              </m.form>
             </div>
           )}
         </AnimatePresence>

@@ -15,6 +15,7 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +43,7 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
       const response = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, message }),
+        body: JSON.stringify({ rating, message, website }),
       });
 
       if (response.ok) {
@@ -52,6 +53,7 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
           setSent(false);
           setRating(0);
           setMessage("");
+          setWebsite("");
         }, 2000);
       } else {
         setError(t("feedback.error"));
@@ -158,6 +160,18 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
                         </p>
                       )}
                     </div>
+
+                    {/* Honeypot */}
+                    <input
+                      type="text"
+                      name="website"
+                      value={website}
+                      onChange={(e) => setWebsite(e.target.value)}
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                    />
 
                     {/* Message */}
                     <div>

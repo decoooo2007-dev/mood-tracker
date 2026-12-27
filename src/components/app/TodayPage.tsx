@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useDeferredValue } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useSyncStore } from "@/hooks/useSyncStore";
 import { useAuth, useLanguage } from "@/lib/providers";
 import {
@@ -231,6 +231,42 @@ export default function TodayPage() {
     [entries, locale]
   );
 
+  const weeklyChartSummary = useMemo(() => {
+    const active = weeklyData.filter((d) => d.score > 0);
+    const isAr = locale === "ar";
+    if (active.length === 0) {
+      return isAr
+        ? "لا توجد تدوينات مزاج مسجلة خلال آخر سبعة أيام."
+        : "No mood entries recorded in the last 7 days.";
+    }
+    const avg = (
+      active.reduce((sum, d) => sum + d.score, 0) / active.length
+    ).toFixed(1);
+    const first = active[0].score;
+    const last = active[active.length - 1].score;
+    const diff = last - first;
+    if (isAr) {
+      const trend =
+        active.length < 2
+          ? "بيانات غير كافية لتحديد الاتجاه"
+          : diff > 0.25
+          ? "في تحسن"
+          : diff < -0.25
+          ? "في انخفاض"
+          : "مستقر";
+      return `ملخص الاتجاه الأسبوعي: ${active.length} أيام نشطة من أصل ٧، متوسط الدرجة ${avg} من ٥، والاتجاه العام ${trend}.`;
+    }
+    const trend =
+      active.length < 2
+        ? "insufficient data for a trend"
+        : diff > 0.25
+        ? "trending upward"
+        : diff < -0.25
+        ? "trending downward"
+        : "steady";
+    return `Weekly trend summary: ${active.length} of 7 active days, average score ${avg} out of 5, ${trend}.`;
+  }, [weeklyData, locale]);
+
   // Deferred values & memoized lexicon scan so slider dragging and typing stay at 120fps with 0ms lag
   const deferredJournalText = useDeferredValue(journalText);
   const deferredSliderValue = useDeferredValue(sliderValue);
@@ -383,8 +419,8 @@ export default function TodayPage() {
   if (isLoading) {
     return (
       <GlassBackground>
-        <div className="flex items-center justify-center min-h-screen">
-          <motion.div
+        <div className="flex items-center justify-center min-h-[100dvh]">
+          <m.div
             className="w-12 h-12 border-4 border-t-transparent rounded-full"
             style={{ borderColor: "var(--accent-solid)", borderTopColor: "transparent" }}
             animate={{ rotate: 360 }}
@@ -421,8 +457,8 @@ export default function TodayPage() {
         dir={isRtl ? "rtl" : "ltr"}
       >
         {/* 1. Hero User Banner */}
-        <motion.div
-          className="glass rounded-full px-4 py-2.5 mb-6 shadow-lg"
+        <m.div
+          className="glass-strong rounded-full px-4 py-2.5 mb-6 shadow-lg"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -462,7 +498,7 @@ export default function TodayPage() {
                   }`}
                 />
                 <div className="flex items-baseline gap-1">
-                  <span className="theme-text-primary font-bold text-sm">
+                  <span className="theme-text-primary font-bold text-sm tabular-nums">
                     {stats.currentStreak}
                   </span>
                   <span className="theme-text-secondary text-[10px]">
@@ -472,15 +508,15 @@ export default function TodayPage() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* 2. Header Greeting */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-7"
         >
-          <motion.div
+          <m.div
             className="inline-flex items-center gap-2 px-4 py-1.5 glass rounded-full mb-3"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -491,15 +527,15 @@ export default function TodayPage() {
               {stats.currentStreak > 0 ? t("greeting.streak") : t("greeting.start")}
             </span>
             {stats.currentStreak > 0 && <Flame className="w-4 h-4 text-orange-400 flame-animated" />}
-          </motion.div>
+          </m.div>
           <h1 className="text-3xl md:text-4xl font-bold theme-text-primary mb-2">
             {t("greeting.feeling")}
           </h1>
           <p className="theme-text-secondary text-sm">{t("greeting.moment")}</p>
-        </motion.div>
+        </m.div>
 
         {/* 3. Mood Selector Card */}
-        <motion.div
+        <m.div
           className="glass rounded-[2rem] p-4 md:p-6 mb-6 shadow-xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -551,7 +587,7 @@ export default function TodayPage() {
               const isSelected = selectedMood === index;
               const aura = MOOD_AURA_BLOBS[mood.label];
               return (
-                <motion.button
+                <m.button
                   key={mood.label}
                   type="button"
                   onClick={() => handleSelectMood(index)}
@@ -580,7 +616,7 @@ export default function TodayPage() {
                   >
                     {tmood(mood.label)}
                   </span>
-                </motion.button>
+                </m.button>
               );
             })}
           </div>
@@ -588,7 +624,7 @@ export default function TodayPage() {
           {/* Gentle Callout Banner when Sad or Frustrated is selected */}
           <AnimatePresence>
             {isHeavyMoodSelected && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -616,13 +652,13 @@ export default function TodayPage() {
                     {t("breathing.cta")}
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
 
           {/* Thick Capsule Mood Intensity Slider */}
           {selectedMood !== null && (
-            <motion.div
+            <m.div
               className="mb-5 px-1"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -631,8 +667,8 @@ export default function TodayPage() {
                 <span className="text-xs theme-text-secondary font-medium">
                   {t("entry.intensity")}
                 </span>
-                <span className="text-xs theme-text-primary font-bold font-mono">
-                  {sliderValue}%
+                <span className="text-xs theme-text-primary font-bold font-mono tabular-nums">
+                  <bdi dir="ltr">{sliderValue}%</bdi>
                 </span>
               </div>
               <div className="relative h-6 rounded-full recessed-well p-1 overflow-hidden flex items-center">
@@ -659,13 +695,13 @@ export default function TodayPage() {
                   aria-label={t("entry.intensity")}
                 />
               </div>
-            </motion.div>
+            </m.div>
           )}
 
           {/* Tags, Guided Prompts & Journal */}
           <AnimatePresence>
             {selectedMood !== null && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -773,7 +809,7 @@ export default function TodayPage() {
                     className="w-full h-24 p-3.5 recessed-well rounded-2xl outline-none resize-none transition-all theme-text-primary placeholder-white/40 text-sm"
                   />
 
-                  <motion.button
+                  <m.button
                     type="button"
                     onClick={handleSaveMood}
                     disabled={selectedMood === null || isCreating}
@@ -787,17 +823,17 @@ export default function TodayPage() {
                       <Plus className="w-4 h-4" />
                     )}
                     <span>{isCreating ? t("entry.saving") : t("entry.save")}</span>
-                  </motion.button>
+                  </m.button>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
 
         {/* 4. Live Sentiment & 8-Dimension Trait Insight Card */}
         <AnimatePresence>
           {sentiment && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 15, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.98 }}
@@ -828,7 +864,10 @@ export default function TodayPage() {
                         : t("sentiment.neutral")}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold accent-pill">
-                      {t("wellness.index")}: {sentiment.wellnessIndex}/100
+                      {t("wellness.index")}:{" "}
+                      <bdi dir="ltr" className="tabular-nums">
+                        {sentiment.wellnessIndex}/100
+                      </bdi>
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold recessed-well theme-text-primary">
                       {t("wellness.dominant")}: {getDimensionLabel(sentiment.dominantDimension, locale)}
@@ -851,12 +890,12 @@ export default function TodayPage() {
                   )}
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
         {/* Weekly AI Insight & Deep Reflection Card */}
-        <motion.div
+        <m.div
           className="glass rounded-2xl p-4 md:p-5 mb-6 shadow-md"
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -890,7 +929,7 @@ export default function TodayPage() {
 
           <AnimatePresence>
             {deepReflection && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -922,15 +961,15 @@ export default function TodayPage() {
                     </p>
                   </div>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
 
         {/* Success Toast */}
         <AnimatePresence>
           {showSuccess && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 20, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20, scale: 0.9 }}
@@ -938,13 +977,13 @@ export default function TodayPage() {
             >
               <Sparkles className="w-5 h-5 text-white" />
               <span className="font-medium text-sm">{t("entry.saved")}</span>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
         {/* 5. Stats Grid */}
         <div className="grid grid-cols-3 gap-3 md:gap-4 mb-6">
-          <motion.div
+          <m.div
             className="glass rounded-2xl p-4 text-center shadow-md"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -952,12 +991,12 @@ export default function TodayPage() {
           >
             <div className="flex items-center justify-center gap-1.5 mb-1">
               <BookOpen className="w-4 h-4" style={{ color: "var(--accent-solid)" }} />
-              <span className="text-2xl font-bold theme-text-primary">{stats.totalEntries}</span>
+              <span className="text-2xl font-bold theme-text-primary tabular-nums">{stats.totalEntries}</span>
             </div>
             <p className="text-xs theme-text-muted">{t("stats.total")}</p>
-          </motion.div>
+          </m.div>
 
-          <motion.div
+          <m.div
             className="glass rounded-2xl p-4 text-center shadow-md"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -965,12 +1004,12 @@ export default function TodayPage() {
           >
             <div className="flex items-center justify-center gap-1.5 mb-1">
               <Flame className="w-4 h-4 text-orange-400 flame-animated" />
-              <span className="text-2xl font-bold theme-text-primary">{stats.currentStreak}</span>
+              <span className="text-2xl font-bold theme-text-primary tabular-nums">{stats.currentStreak}</span>
             </div>
             <p className="text-xs theme-text-muted">{t("stats.streak")}</p>
-          </motion.div>
+          </m.div>
 
-          <motion.div
+          <m.div
             className="glass rounded-2xl p-4 text-center shadow-md"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -978,10 +1017,10 @@ export default function TodayPage() {
           >
             <div className="flex items-center justify-center gap-1.5 mb-1">
               <Calendar className="w-4 h-4 text-pink-400" />
-              <span className="text-2xl font-bold theme-text-primary">{stats.entriesThisWeek}</span>
+              <span className="text-2xl font-bold theme-text-primary tabular-nums">{stats.entriesThisWeek}</span>
             </div>
             <p className="text-xs theme-text-muted">{t("stats.week")}</p>
-          </motion.div>
+          </m.div>
         </div>
 
         {/* 6. Achievement Badges */}
@@ -991,7 +1030,7 @@ export default function TodayPage() {
         />
 
         {/* 7. Weekly Trend Chart (with Animated Horizontal Flip on EN <-> AR Switch) */}
-        <motion.div
+        <m.div
           className="glass rounded-3xl p-6 mb-6 shadow-xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1010,6 +1049,8 @@ export default function TodayPage() {
           <div
             key={chartFlipKey}
             className={isChartFlipping ? "chart-flip-active" : undefined}
+            role="img"
+            aria-label={weeklyChartSummary}
           >
             <DynamicWeeklyChart
               data={weeklyData}
@@ -1017,11 +1058,12 @@ export default function TodayPage() {
               isLight={isLight}
             />
           </div>
-        </motion.div>
+          <p className="sr-only tabular-nums">{weeklyChartSummary}</p>
+        </m.div>
 
         {/* 8. Today's Entries List */}
         {todayEntries.length > 0 && (
-          <motion.div
+          <m.div
             className="glass rounded-3xl p-6 shadow-xl mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1035,7 +1077,7 @@ export default function TodayPage() {
               {todayEntries.map((entry, i) => {
                 const mood = moodOptions.find((m) => m.label === entry.mood);
                 return (
-                  <motion.div
+                  <m.div
                     key={entry.id}
                     className="p-4 recessed-well rounded-2xl"
                     initial={{ opacity: 0, x: -10 }}
@@ -1053,8 +1095,8 @@ export default function TodayPage() {
                           <span className="theme-text-muted text-xs">{entry.time}</span>
                         </div>
                       </div>
-                      <span className="text-xs theme-text-secondary font-medium">
-                        {entry.intensity}%
+                      <span className="text-xs theme-text-secondary font-medium tabular-nums">
+                        <bdi dir="ltr">{entry.intensity}%</bdi>
                       </span>
                     </div>
                     {entry.text && (
@@ -1074,16 +1116,16 @@ export default function TodayPage() {
                         ))}
                       </div>
                     )}
-                  </motion.div>
+                  </m.div>
                 );
               })}
             </div>
-          </motion.div>
+          </m.div>
         )}
 
         {/* Empty Today Fallback: Recent Check-ins */}
         {todayEntries.length === 0 && (
-          <motion.div
+          <m.div
             className="glass rounded-3xl p-6 shadow-xl mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1129,7 +1171,9 @@ export default function TodayPage() {
                             </span>
                           </div>
                         </div>
-                        <span className="theme-text-secondary">{entry.intensity}%</span>
+                        <span className="theme-text-secondary tabular-nums">
+                          <bdi dir="ltr">{entry.intensity}%</bdi>
+                        </span>
                       </div>
                     );
                   })}
@@ -1144,7 +1188,7 @@ export default function TodayPage() {
                 <p className="theme-text-secondary text-xs">{t("empty.selectMood")}</p>
               </div>
             )}
-          </motion.div>
+          </m.div>
         )}
       </div>
 

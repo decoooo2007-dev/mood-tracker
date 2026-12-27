@@ -7,6 +7,7 @@ const FeedbackSchema = z.object({
   rating: z.number().int().min(1).max(5),
   category: z.enum(["general", "bug", "feature", "design", "other"]).default("general"),
   message: z.string().trim().min(10).max(2000),
+  website: z.string().max(200).optional(),
 });
 
 const CATEGORY_LABELS: Record<"general" | "bug" | "feature" | "design" | "other", string> = {
@@ -46,7 +47,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { rating, category, message } = parsed.data;
+    const { rating, category, message, website } = parsed.data;
+    if (website?.trim()) {
+      return NextResponse.json(
+        {
+          success: true,
+          id: null,
+          message: "Feedback submitted successfully",
+        },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const stars = "⭐".repeat(rating);
     const categoryLabel = CATEGORY_LABELS[category];
     const safeMessageHtml = escapeHtml(message);

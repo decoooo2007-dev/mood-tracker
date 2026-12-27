@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/server-supabase";
-import { getSessionFromRequest } from "@/lib/jwt";
+import { validateSessionTokenVersion } from "@/lib/server-auth";
+import { DEFAULT_REMINDER_TIME } from "@/lib/constants";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ function formatSettingsRow(row: Record<string, unknown> | null, userId: string) 
   const reminderTime =
     typeof row?.reminder_time === "string" && row.reminder_time
       ? row.reminder_time
-      : "21:00";
+      : DEFAULT_REMINDER_TIME;
   const language =
     typeof row?.language === "string" && row.language ? row.language : "en";
   const exportFormat =
@@ -45,13 +46,8 @@ const UpdateSettingsSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`settings:get:${session.userId}`, 120, 60_000);
   if (!rate.allowed) {
@@ -91,13 +87,8 @@ export async function GET(request: Request) {
 }
 
 async function handleUpsertSettings(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`settings:${session.userId}`, 60, 60_000);
   if (!rate.allowed) {

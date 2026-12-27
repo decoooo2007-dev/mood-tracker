@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LazyMotion, domAnimation } from "framer-motion";
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { getSession, signOut as authSignOut, verifyServerSession } from "@/lib/auth";
 import { translations, Locale, TranslationKey, setLocale as setI18nLocale } from "@/lib/i18n/translations";
@@ -15,13 +16,13 @@ interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
-  signOut: () => {},
+  signOut: async () => {},
 });
 
 interface LanguageContextType {
@@ -114,9 +115,9 @@ function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signOut = () => {
-    authSignOut();
+  const signOut = async () => {
     browserQueryClient?.clear();
+    await authSignOut();
     setUser(null);
   };
 
@@ -204,9 +205,11 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <LanguageProvider>{children}</LanguageProvider>
-      </AuthProvider>
+      <LazyMotion features={domAnimation}>
+        <AuthProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </AuthProvider>
+      </LazyMotion>
     </QueryClientProvider>
   );
 }

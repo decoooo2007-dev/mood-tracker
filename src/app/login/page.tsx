@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { signUp, signIn, verifyServerSession } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import GlassBackground from "@/components/ui/GlassBackground";
@@ -96,9 +96,9 @@ export default function LoginPage() {
   };
 
   return (
-    <GlassBackground>
-      <div className="min-h-screen flex items-center justify-center px-4" dir={isRtl ? "rtl" : "ltr"}>
-        <motion.div
+    <GlassBackground hideNavPadding>
+      <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8" dir={isRtl ? "rtl" : "ltr"}>
+        <m.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md"
@@ -106,34 +106,37 @@ export default function LoginPage() {
           {/* Language Toggle */}
           <div className="flex justify-end mb-4">
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="flex items-center gap-2 px-4 py-2 backdrop-blur-md bg-white/10 rounded-xl border border-white/20 hover:bg-white/20 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 min-h-[44px] glass recessed-well rounded-xl border border-white/20 hover:opacity-90 transition-colors theme-text-primary shadow-sm"
             >
-              <Globe className="w-4 h-4 text-white/80" />
-              <span className="text-sm font-medium text-white/80 uppercase">
+              <Globe className="w-4 h-4 theme-text-secondary" />
+              <span className="text-sm font-semibold theme-text-primary uppercase">
                 {locale === "en" ? "عربي" : "EN"}
               </span>
             </button>
           </div>
 
           {/* Logo */}
-          <div className={`text-center mb-8 ${isRtl ? "rtl" : ""}`}>
-            <motion.div
-              className="inline-flex items-center justify-center w-16 h-16 rounded-3xl accent-avatar mb-4"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring" }}
-            >
-              <Heart className="w-8 h-8 text-white" />
-            </motion.div>
-            <h1 className="text-3xl font-bold theme-text-primary mb-2">{t("app.title")}</h1>
-            <p className="theme-text-secondary">
-              {isSignUp ? t("auth.createAccount") : t("auth.welcomeBack")}
-            </p>
+          <div className="text-center mb-6">
+            <div className="inline-flex flex-col items-center px-6 py-4 rounded-3xl glass-strong shadow-lg">
+              <m.div
+                className="inline-flex items-center justify-center w-16 h-16 rounded-3xl accent-avatar mb-3 shadow-md"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: "spring" }}
+              >
+                <Heart className="w-8 h-8 text-white" />
+              </m.div>
+              <h1 className="text-3xl font-bold theme-text-primary mb-1">{t("app.title")}</h1>
+              <p className="theme-text-secondary text-sm font-medium">
+                {isSignUp ? t("auth.createAccount") : t("auth.welcomeBack")}
+              </p>
+            </div>
           </div>
 
           {/* Form */}
-          <motion.div
+          <m.div
             className="glass rounded-3xl p-6 shadow-2xl"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -142,7 +145,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Username */}
               <div>
-                <label htmlFor="username" className={`block text-sm text-white/60 mb-2 ${isRtl ? "text-right" : ""}`}>
+                <label htmlFor="username" className={`block text-sm font-medium theme-text-secondary mb-2 ${isRtl ? "text-right" : ""}`}>
                   {t("auth.username")}
                 </label>
                 <input
@@ -151,8 +154,8 @@ export default function LoginPage() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ""))}
-                  placeholder={t("auth.chooseUsername")}
-                  className={`w-full px-4 py-3 bg-white/10 rounded-xl border border-white/20 text-white placeholder-white/40 outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all ${isRtl ? "text-right" : ""}`}
+                  placeholder={isSignUp ? t("auth.chooseUsername") : t("auth.enterUsername")}
+                  className={`w-full px-4 py-3 recessed-well rounded-xl theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-colors ${isRtl ? "text-right" : ""}`}
                   autoComplete="username"
                   maxLength={20}
                   dir="auto"
@@ -161,7 +164,7 @@ export default function LoginPage() {
 
               {/* Password */}
               <div>
-                <label htmlFor="password" className={`block text-sm text-white/60 mb-2 ${isRtl ? "text-right" : ""}`}>
+                <label htmlFor="password" className={`block text-sm font-medium theme-text-secondary mb-2 ${isRtl ? "text-right" : ""}`}>
                   {t("auth.password")}
                 </label>
                 <div className="relative">
@@ -172,15 +175,15 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t("auth.enterPassword")}
-                    className={`w-full px-4 py-3 bg-white/10 rounded-xl border border-white/20 text-white placeholder-white/40 outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all pr-10 ${isRtl ? "text-right pl-10 pr-4" : ""}`}
+                    className={`w-full py-3 recessed-well rounded-xl theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-colors ${isRtl ? "text-right pl-10 pr-4" : "pl-4 pr-10"}`}
                     autoComplete={isSignUp ? "new-password" : "current-password"}
                     dir={isRtl ? "ltr" : undefined}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className={`absolute top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors ${isRtl ? "left-3 right-auto" : "right-3"}`}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className={`absolute top-1/2 -translate-y-1/2 theme-text-muted hover:text-[var(--text-primary)] transition-colors ${isRtl ? "left-3 right-auto" : "right-3"}`}
+                    aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -189,11 +192,11 @@ export default function LoginPage() {
 
               {/* Confirm Password (Sign Up only) */}
               {isSignUp && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                 >
-                  <label htmlFor="confirmPassword" className={`block text-sm text-white/60 mb-2 ${isRtl ? "text-right" : ""}`}>
+                  <label htmlFor="confirmPassword" className={`block text-sm font-medium theme-text-secondary mb-2 ${isRtl ? "text-right" : ""}`}>
                     {t("auth.confirmPassword")}
                   </label>
                   <input
@@ -203,29 +206,29 @@ export default function LoginPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder={t("auth.confirmPasswordPlaceholder")}
-                    className={`w-full px-4 py-3 bg-white/10 rounded-xl border border-white/20 text-white placeholder-white/40 outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all ${isRtl ? "text-right" : ""}`}
+                    className={`w-full px-4 py-3 recessed-well rounded-xl theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] transition-colors ${isRtl ? "text-right" : ""}`}
                     autoComplete="new-password"
                     dir={isRtl ? "ltr" : undefined}
                   />
-                </motion.div>
+                </m.div>
               )}
 
               {/* Error */}
               {error && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className={`p-3 bg-red-500/20 border border-red-500/30 rounded-xl text-red-300 text-sm ${isRtl ? "text-right" : ""}`}
+                  className={`p-3 bg-red-500/15 border border-red-500/35 rounded-xl stat-negative text-sm font-medium ${isRtl ? "text-right" : ""}`}
                 >
                   {error}
-                </motion.div>
+                </m.div>
               )}
 
               {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 accent-gradient-btn font-medium rounded-xl flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
+                className="w-full py-3 accent-gradient-btn font-semibold rounded-xl flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50 shadow-md"
               >
                 {isLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -238,25 +241,28 @@ export default function LoginPage() {
             {/* Toggle */}
             <div className="mt-6 text-center">
               <button
+                type="button"
                 onClick={() => {
                   setIsSignUp(!isSignUp);
                   setError("");
                 }}
-                className="text-white/60 hover:text-white transition-colors text-sm"
+                className="theme-text-secondary hover:text-[var(--text-primary)] font-medium transition-colors text-sm"
               >
                 {isSignUp ? t("auth.alreadyHaveAccount") : t("auth.dontHaveAccount")}
               </button>
             </div>
-          </motion.div>
+          </m.div>
 
           {/* Info & Medical Disclaimer */}
-          <p className={`text-center text-white/40 text-xs mt-6 ${isRtl ? "rtl" : ""}`}>
-            {t("auth.syncInfo")}
-          </p>
-          <p className={`text-center text-white/30 text-[11px] mt-2 max-w-sm mx-auto leading-relaxed ${isRtl ? "rtl" : ""}`}>
-            {t("disclaimer.footerNotice")}
-          </p>
-        </motion.div>
+          <div className="mt-6 glass rounded-2xl px-4 py-3 text-center shadow-sm">
+            <p className="theme-text-primary text-xs font-medium opacity-85">
+              {t("auth.syncInfo")}
+            </p>
+            <p className="theme-text-secondary text-[11px] mt-1 max-w-sm mx-auto leading-relaxed">
+              {t("disclaimer.footerNotice")}
+            </p>
+          </div>
+        </m.div>
       </div>
     </GlassBackground>
   );

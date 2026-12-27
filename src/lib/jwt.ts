@@ -7,15 +7,14 @@ export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days (2592000s)
 export interface SessionPayload {
   userId: string;
   username: string;
+  tv?: number;
 }
 
 function getJwtSecretKey(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const secret = process.env.JWT_SECRET?.trim();
   if (!secret) {
     throw new Error(
-      "Missing JWT_SECRET or SUPABASE_SERVICE_ROLE_KEY environment variable for session signing."
+      "Missing JWT_SECRET environment variable for session signing."
     );
   }
   return new TextEncoder().encode(secret);
@@ -25,6 +24,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
   return new SignJWT({
     userId: payload.userId,
     username: payload.username,
+    tv: typeof payload.tv === "number" ? payload.tv : 1,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
@@ -41,12 +41,13 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     });
     const userId = typeof payload.userId === "string" ? payload.userId : payload.sub;
     const username = typeof payload.username === "string" ? payload.username : "";
+    const tv = typeof payload.tv === "number" ? payload.tv : 1;
 
     if (!userId || !username) {
       return null;
     }
 
-    return { userId, username };
+    return { userId, username, tv };
   } catch {
     return null;
   }

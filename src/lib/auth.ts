@@ -121,14 +121,31 @@ export async function signIn(username: string, password: string): Promise<{ succ
 
 export async function signOut(): Promise<void> {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(SESSION_CACHE_KEY);
-  clearUserVaultKey();
-  window.dispatchEvent(new Event("moodflow-auth-change"));
   try {
-    await fetch("/api/auth/signout", { method: "POST", credentials: "include" });
+    localStorage.removeItem(SESSION_CACHE_KEY);
+    const keysToRemove = Object.keys(localStorage).filter(
+      (key) =>
+        key.startsWith("moodflow-entries-cache:") ||
+        key.startsWith("moodflow-sync-queue:") ||
+        key.startsWith("moodflow-e2ee-vault")
+    );
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  clearUserVaultKey();
+  try {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_AUTH_CACHE" });
     }
+  } catch {
+    // Ignore service worker cache clear errors
+  }
+  window.dispatchEvent(new Event("moodflow-auth-change"));
+  try {
+    await fetch("/api/auth/signout", { method: "POST", credentials: "include" });
   } catch {
     // Ignore offline signout error
   }

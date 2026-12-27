@@ -235,6 +235,13 @@ async function getFallbackVaultKey(userId: string): Promise<CryptoKey | null> {
   return derived;
 }
 
+export class VaultEncryptionError extends Error {
+  constructor(message = "Failed to encrypt journal entry") {
+    super(message);
+    this.name = "VaultEncryptionError";
+  }
+}
+
 export function isEncryptedJournal(text: string | null | undefined): boolean {
   if (!text) return false;
   return text.startsWith("enc:v1:") || text.startsWith("enc:u1:");
@@ -243,6 +250,7 @@ export function isEncryptedJournal(text: string | null | undefined): boolean {
 /**
  * Encrypts a plaintext journal string using AES-256-GCM before sending to the server.
  * Empty strings are returned as-is. Already-encrypted strings are not double-encrypted.
+ * Fails CLOSED: throws VaultEncryptionError if WebCrypto or key derivation fails.
  */
 export async function encryptJournalText(
   plaintext: string,
@@ -256,7 +264,9 @@ export async function encryptJournalText(
   }
 
   const subtle = getSubtleCrypto();
-  if (!subtle) return plaintext;
+  if (!subtle) {
+    throw new VaultEncryptionError("WebCrypto subtle API is unavailable");
+  }
 
   try {
     let prefix = "enc:v1";
@@ -265,7 +275,9 @@ export async function encryptJournalText(
       prefix = "enc:u1";
       key = await getFallbackVaultKey(userId);
     }
-    if (!key) return plaintext;
+    if (!key) {
+      throw new VaultEncryptionError("Unable to derive encryption key");
+    }
 
     const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTE_LENGTH));
     const encoded = new TextEncoder().encode(plaintext);
@@ -278,8 +290,15 @@ export async function encryptJournalText(
     const ivB64 = bytesToBase64(iv);
     const cipherB64 = bytesToBase64(new Uint8Array(cipherBuffer));
     return `${prefix}:${ivB64}:${cipherB64}`;
-  } catch {
-    return plaintext;
+  } catch (err) {
+    if (err instanceof VaultEncryptionError) {
+      throw err;
+    }
+    throw new VaultEncryptionError(
+      err instanceof Error
+        ? `Failed to encrypt journal entry: ${err.message}`
+        : "Failed to encrypt journal entry"
+    );
   }
 }
 

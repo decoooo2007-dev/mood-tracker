@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useSyncStore } from "@/hooks/useSyncStore";
 import { useLanguage } from "@/lib/providers";
 import {
@@ -292,7 +292,7 @@ export default function HistoryPage() {
                   {item.label}
                 </span>
                 {item.count > 0 ? (
-                  <span className="text-[10px] theme-text-muted shrink-0">
+                  <span className="text-[10px] theme-text-muted shrink-0 tabular-nums">
                     ({item.count} {t("factors.checkins")})
                   </span>
                 ) : (
@@ -306,11 +306,13 @@ export default function HistoryPage() {
 
           <div className="flex items-center gap-1 shrink-0">
             <span
-              className={`font-bold text-xs me-1 ${
+              className={`font-bold text-xs me-1 tabular-nums ${
                 isPositive ? "stat-positive" : "stat-negative"
               }`}
             >
-              {item.delta > 0 ? `+${item.delta}%` : `${item.delta}%`}
+              <bdi dir="ltr">
+                {item.delta > 0 ? `+${item.delta}%` : `${item.delta}%`}
+              </bdi>
             </span>
 
             <button
@@ -416,6 +418,22 @@ export default function HistoryPage() {
       .filter((d) => d.value > 0);
   }, [stats, tmood]);
 
+  const moodDistributionSummary = useMemo(() => {
+    const isAr = locale === "ar";
+    if (moodDistributionData.length === 0) {
+      return isAr
+        ? "لا توجد بيانات لتوزيع المزاج حالياً."
+        : "No mood distribution data available yet.";
+    }
+    const total = moodDistributionData.reduce((sum, item) => sum + item.value, 0);
+    const parts = moodDistributionData.map((item) =>
+      isAr ? `${item.name}: ${item.value}` : `${item.name} ${item.value}`
+    );
+    return isAr
+      ? `ملخص توزيع المزاج لإجمالي ${total} تدوينات: ${parts.join("، ")}.`
+      : `Mood distribution summary across ${total} entries: ${parts.join(", ")}.`;
+  }, [moodDistributionData, locale]);
+
   const confirmDelete = async () => {
     if (!entryToDelete) return;
     try {
@@ -450,8 +468,8 @@ export default function HistoryPage() {
   if (isLoading) {
     return (
       <GlassBackground>
-        <div className="flex items-center justify-center min-h-screen">
-          <motion.div
+        <div className="flex items-center justify-center min-h-[100dvh]">
+          <m.div
             className="w-12 h-12 border-4 border-t-transparent rounded-full"
             style={{ borderColor: "var(--accent-solid)", borderTopColor: "transparent" }}
             animate={{ rotate: 360 }}
@@ -466,7 +484,7 @@ export default function HistoryPage() {
     <GlassBackground>
       <div className="max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-10" dir={isRtl ? "rtl" : "ltr"}>
         {/* Header */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6"
@@ -476,7 +494,8 @@ export default function HistoryPage() {
               {t("history.title")}
             </h1>
             <p className="theme-text-secondary text-sm">
-              {stats.totalEntries} {t("history.entriesRecorded")}
+              <span className="tabular-nums">{stats.totalEntries}</span>{" "}
+              {t("history.entriesRecorded")}
             </p>
           </div>
           <button
@@ -487,7 +506,7 @@ export default function HistoryPage() {
             <FileText className="w-4 h-4" />
             <span>{t("report.button")}</span>
           </button>
-        </motion.div>
+        </m.div>
 
         {/* Milestone Badges */}
         <AchievementBadges
@@ -499,7 +518,7 @@ export default function HistoryPage() {
         <MoodHeatmap entries={entries} />
 
         {/* Editable "What Lifts vs. Drains Your Mood" Card */}
-        <motion.div
+        <m.div
           className="glass rounded-3xl p-5 sm:p-6 mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -564,7 +583,7 @@ export default function HistoryPage() {
           {/* Add Custom Factor Inline Form */}
           <AnimatePresence>
             {isAddingFactor && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -627,7 +646,7 @@ export default function HistoryPage() {
                     {t("tag.cancel")}
                   </button>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
 
@@ -676,7 +695,7 @@ export default function HistoryPage() {
           {/* Hidden Factors Drawer */}
           <AnimatePresence>
             {showHiddenFactors && hiddenItems.length > 0 && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -697,14 +716,14 @@ export default function HistoryPage() {
                     </button>
                   ))}
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
 
         {/* Mood Distribution Pie Chart */}
         {moodDistributionData.length > 0 && (
-          <motion.div
+          <m.div
             className="glass rounded-3xl p-6 shadow-xl mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -714,10 +733,13 @@ export default function HistoryPage() {
               <Calendar className="w-4 h-4" style={{ color: "var(--accent-solid)" }} />
               <span>{t("history.moodDistribution")}</span>
             </h2>
-            <DynamicMoodPieChart
-              data={moodDistributionData}
-              isLight={isLight}
-            />
+            <div role="img" aria-label={moodDistributionSummary}>
+              <DynamicMoodPieChart
+                data={moodDistributionData}
+                isLight={isLight}
+              />
+            </div>
+            <p className="sr-only tabular-nums">{moodDistributionSummary}</p>
             <div className="flex flex-wrap justify-center gap-3 mt-1">
               {moodDistributionData.map((entry) => (
                 <div key={entry.name} className="flex items-center gap-1.5">
@@ -731,11 +753,11 @@ export default function HistoryPage() {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </m.div>
         )}
 
         {/* Search and Filters */}
-        <motion.div
+        <m.div
           className="mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -774,7 +796,7 @@ export default function HistoryPage() {
 
           <AnimatePresence>
             {showFilters && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -858,13 +880,13 @@ export default function HistoryPage() {
                     </div>
                   )}
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </m.div>
 
         {/* Entries List */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
@@ -946,8 +968,8 @@ export default function HistoryPage() {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-xs theme-text-secondary font-medium">
-                              {entry.intensity}%
+                            <span className="text-xs theme-text-secondary font-medium tabular-nums">
+                              <bdi dir="ltr">{entry.intensity}%</bdi>
                             </span>
                             <ChevronDown
                               className={`w-4 h-4 theme-text-muted transition-transform ${
@@ -959,7 +981,7 @@ export default function HistoryPage() {
 
                         <AnimatePresence>
                           {isExpanded && (
-                            <motion.div
+                            <m.div
                               initial={{ opacity: 0, height: 0 }}
                               animate={{ opacity: 1, height: "auto" }}
                               exit={{ opacity: 0, height: 0 }}
@@ -1010,7 +1032,7 @@ export default function HistoryPage() {
                                   </button>
                                 </div>
                               </div>
-                            </motion.div>
+                            </m.div>
                           )}
                         </AnimatePresence>
                       </div>
@@ -1034,7 +1056,7 @@ export default function HistoryPage() {
               </>
             )}
           </div>
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -1045,7 +1067,7 @@ export default function HistoryPage() {
             role="dialog"
             aria-modal="true"
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -1079,7 +1101,7 @@ export default function HistoryPage() {
                   {t("history.delete")}
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>
@@ -1092,7 +1114,7 @@ export default function HistoryPage() {
             role="dialog"
             aria-modal="true"
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -1143,7 +1165,7 @@ export default function HistoryPage() {
                   <p className="text-xs theme-text-secondary mb-1">
                     {t("report.totalCheckins")}
                   </p>
-                  <p className="text-2xl font-bold theme-text-primary">
+                  <p className="text-2xl font-bold theme-text-primary tabular-nums">
                     {monthlyStats.count}
                   </p>
                 </div>
@@ -1151,8 +1173,12 @@ export default function HistoryPage() {
                   <p className="text-xs theme-text-secondary mb-1">
                     {t("report.avgScore")}
                   </p>
-                  <p className="text-2xl font-bold" style={{ color: "var(--accent-solid)" }}>
-                    {monthlyStats.count > 0 ? `${monthlyStats.avgIntensity}%` : "-"}
+                  <p className="text-2xl font-bold tabular-nums" style={{ color: "var(--accent-solid)" }}>
+                    {monthlyStats.count > 0 ? (
+                      <bdi dir="ltr">{monthlyStats.avgIntensity}%</bdi>
+                    ) : (
+                      "-"
+                    )}
                   </p>
                 </div>
               </div>
@@ -1179,10 +1205,10 @@ export default function HistoryPage() {
                             {tmood(mood.label)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 tabular-nums">
                           <span className="theme-text-muted">{count}</span>
                           <span className="font-semibold theme-text-primary w-10 text-end">
-                            {pct}%
+                            <bdi dir="ltr">{pct}%</bdi>
                           </span>
                         </div>
                       </div>
@@ -1214,7 +1240,7 @@ export default function HistoryPage() {
                   {t("disclaimer.footerNotice")}
                 </p>
               </div>
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

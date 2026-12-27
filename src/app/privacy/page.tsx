@@ -22,7 +22,7 @@ export default function PrivacyPage() {
 
   return (
     <GlassBackground>
-      <div className="max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-12" dir={isRtl ? "rtl" : "ltr"}>
+      <div className="min-h-[100dvh] max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-12" dir={isRtl ? "rtl" : "ltr"}>
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         >
           <button
             onClick={() => window.history.back()}
-            className="flex items-center gap-2 text-white/60 hover:text-white mb-4 transition-colors"
+            className="flex items-center gap-2 theme-text-secondary hover:opacity-100 opacity-80 mb-4 transition-opacity"
           >
             <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
             <span>{isRtl ? "رجوع" : "Back"}</span>
@@ -46,8 +46,8 @@ export default function PrivacyPage() {
             <Shield className="w-8 h-8 text-white" />
           </motion.div>
 
-          <h1 className="text-3xl font-bold text-white mb-2">{t("privacy.title")}</h1>
-          <p className="text-white/60 text-sm">
+          <h1 className="text-3xl font-bold theme-text-primary mb-2">{t("privacy.title")}</h1>
+          <p className="theme-text-secondary text-sm">
             {t("legal.lastUpdated")}: {new Date().toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
           </p>
         </motion.div>
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.7 }}
         >
-          <p className="text-white/40 text-xs">
+          <p className="theme-text-muted text-xs">
             {t("app.title")}
           </p>
         </motion.div>

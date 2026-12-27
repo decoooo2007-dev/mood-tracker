@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/server-supabase";
-import { getSessionFromRequest } from "@/lib/jwt";
+import { validateSessionTokenVersion } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { analyzeSentiment } from "@/lib/sentiment";
 import { formatTime } from "@/lib/moods";
@@ -51,6 +51,15 @@ export function formatEntryRow(row: Record<string, unknown>) {
   };
 }
 
+const ENTRY_SELECT_COLUMNS =
+  "id, user_id, date, time, mood, intensity, text, tags, sentiment_score, sentiment_keywords, created_at, updated_at";
+
+function clampSentimentScore(raw: unknown): number {
+  const num = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(-1, Math.min(1, num));
+}
+
 const CreateEntrySchema = z.object({
   mood: z.string().min(1),
   intensity: z.number().min(1).max(100).optional().default(50),
@@ -61,24 +70,20 @@ const CreateEntrySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   time: z.string().max(30).optional(),
-  sentiment_score: z.number().optional(),
-  sentiment_keywords: z.array(z.string()).optional(),
+  client_entry_id: z.string().trim().min(8).max(128).optional(),
+  sentiment_score: z.number().finite().min(-1).max(1).optional(),
+  sentiment_keywords: z.array(z.string().max(64)).max(10).optional(),
   sentiment: z
     .object({
-      score: z.number().optional(),
-      keywords: z.array(z.string()).optional(),
+      score: z.number().finite().min(-1).max(1).optional(),
+      keywords: z.array(z.string().max(64)).max(10).optional(),
     })
     .optional(),
 });
 
 export async function GET(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`entries:get:${session.userId}`, 120, 60_000);
   if (!rate.allowed) {
@@ -88,12 +93,20 @@ export async function GET(request: Request) {
     );
   }
 
+  const { searchParams } = new URL(request.url);
+  const rawLimit = searchParams.get("limit");
+  const parsedLimit = rawLimit ? Number.parseInt(rawLimit, 10) : 500;
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.max(1, Math.min(500, parsedLimit))
+    : 500;
+
   const { data, error } = await supabaseAdmin
     .from("mood_entries")
-    .select("*")
+    .select(ENTRY_SELECT_COLUMNS)
     .eq("user_id", session.userId)
     .order("date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(limit);
 
   if (error) {
     console.error("[Entries API GET] Supabase error:", error.message);
@@ -114,13 +127,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`entries:write:${session.userId}`, 120, 60_000);
   if (!rate.allowed) {
@@ -167,16 +175,13 @@ export async function POST(request: Request) {
     ? { score: 0, keywords: [] as string[] }
     : analyzeSentiment(entryText);
 
-  const sentimentScore =
+  const sentimentScore = clampSentimentScore(
     parsed.data.sentiment_score ??
-    parsed.data.sentiment?.score ??
-    computedSentiment.score;
-  const sentimentKeywords =
-    parsed.data.sentiment_keywords ??
-    parsed.data.sentiment?.keywords ??
-    computedSentiment.keywords;
+      parsed.data.sentiment?.score ??
+      computedSentiment.score
+  );
 
-  const insertPayload = {
+  const baseInsertPayload = {
     user_id: session.userId,
     date: entryDate,
     time: entryTime,
@@ -185,14 +190,46 @@ export async function POST(request: Request) {
     text: entryText,
     tags: parsed.data.tags,
     sentiment_score: sentimentScore,
-    sentiment_keywords: sentimentKeywords,
+    sentiment_keywords: [] as string[],
   };
 
-  const { data: inserted, error } = await supabaseAdmin
-    .from("mood_entries")
-    .insert(insertPayload)
-    .select("*")
-    .single();
+  let inserted: Record<string, unknown> | null = null;
+  let error: { code?: string; message?: string } | null = null;
+
+  if (parsed.data.client_entry_id) {
+    const upsertRes = await supabaseAdmin
+      .from("mood_entries")
+      .upsert(
+        { ...baseInsertPayload, client_entry_id: parsed.data.client_entry_id },
+        { onConflict: "user_id,client_entry_id" }
+      )
+      .select(ENTRY_SELECT_COLUMNS)
+      .single();
+
+    if (
+      upsertRes.error &&
+      (upsertRes.error.code === "42703" || upsertRes.error.code === "42P10")
+    ) {
+      const fallbackRes = await supabaseAdmin
+        .from("mood_entries")
+        .insert(baseInsertPayload)
+        .select(ENTRY_SELECT_COLUMNS)
+        .single();
+      inserted = (fallbackRes.data as unknown as Record<string, unknown> | null) ?? null;
+      error = fallbackRes.error;
+    } else {
+      inserted = (upsertRes.data as unknown as Record<string, unknown> | null) ?? null;
+      error = upsertRes.error;
+    }
+  } else {
+    const insertRes = await supabaseAdmin
+      .from("mood_entries")
+      .insert(baseInsertPayload)
+      .select(ENTRY_SELECT_COLUMNS)
+      .single();
+    inserted = (insertRes.data as unknown as Record<string, unknown> | null) ?? null;
+    error = insertRes.error;
+  }
 
   if (error || !inserted) {
     console.error("[Entries API POST] Supabase error:", error?.message);
@@ -214,13 +251,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`entries:delete-all:${session.userId}`, 10, 60_000);
   if (!rate.allowed) {

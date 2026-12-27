@@ -18,9 +18,18 @@ import {
   encryptJournalText,
   decryptJournalText,
   peekDecryptedJournalText,
-  clearUserVaultKey,
   onVaultCleared,
+  VaultEncryptionError,
 } from "@/lib/crypto-vault";
+import { bffFetch } from "@/lib/api-client";
+import {
+  sanitizeCsvCell,
+  buildJsonExport,
+  buildCsvExport,
+} from "@/lib/export-entries";
+import { DEFAULT_REMINDER_TIME } from "@/lib/constants";
+
+export { sanitizeCsvCell };
 import {
   getOfflineQueue,
   saveOfflineQueue,
@@ -39,53 +48,6 @@ import {
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function bffFetch<T>(
-  path: string,
-  options: RequestInit = {}
-): Promise<{
-  data: T | null;
-  error: Error | null;
-  status?: number;
-  isNetworkError?: boolean;
-}> {
-  try {
-    const response = await fetch(path, {
-      ...options,
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-    });
-    if (!response.ok) {
-      if (response.status === 401 && typeof window !== "undefined") {
-        localStorage.removeItem("mood-tracker-session");
-        clearUserVaultKey();
-      }
-      const errBody = await response.json().catch(() => ({}));
-      return {
-        data: null,
-        error: new Error(errBody.error || `HTTP ${response.status}`),
-        status: response.status,
-        isNetworkError: false,
-      };
-    }
-    const json = await response.json();
-    return {
-      data: (json.data ?? json) as T,
-      error: null,
-      status: response.status,
-      isNetworkError: false,
-    };
-  } catch (err) {
-    return {
-      data: null,
-      error: err instanceof Error ? err : new Error("Network error"),
-      isNetworkError: true,
-    };
-  }
-}
 
 const memoryEntriesCache = new Map<string, MoodEntry[]>();
 const memorySettingsCache = new Map<string, UserSettings>();
@@ -117,12 +79,6 @@ async function decryptEntriesList(
   return decrypted;
 }
 
-export function sanitizeCsvCell(value: string): string {
-  const escaped = String(value ?? "").replace(/"/g, '""');
-  const safe = /^[=+\-@\t\r]/.test(escaped) ? `'${escaped}` : escaped;
-  return `"${safe}"`;
-}
-
 export function useSyncStore() {
   const queryClient = useQueryClient();
   const { user: authUser } = useAuth();
@@ -134,9 +90,9 @@ export function useSyncStore() {
   const userId = authUser?.id || session?.userId || "guest";
 
   const [localSettings, setLocalSettings] = useState<UserSettings>({
-    theme: "dark",
+    theme: "light",
     notifications: true,
-    reminderTime: "20:00",
+    reminderTime: DEFAULT_REMINDER_TIME,
     language: "en",
     exportFormat: "json",
   });
@@ -331,9 +287,13 @@ export function useSyncStore() {
       if (error || !data) return null;
 
       const resolved = {
-        theme: (data.theme as "dark" | "light") || "dark",
+        theme:
+          data.theme === "dark" || data.theme === "light" ? data.theme : "light",
         notifications: typeof data.notifications === "boolean" ? data.notifications : true,
-        reminderTime: (data.reminder_time as string) || (data.reminderTime as string) || "20:00",
+        reminderTime:
+          (data.reminder_time as string) ||
+          (data.reminderTime as string) ||
+          DEFAULT_REMINDER_TIME,
         language: (data.language as "en" | "ar") || "en",
         exportFormat: (data.export_format as "json" | "csv") || (data.exportFormat as "json" | "csv") || "json",
       } as UserSettings;
@@ -347,9 +307,9 @@ export function useSyncStore() {
       const storedTheme = localStorage.getItem("moodflow-theme");
       const storedLocale = localStorage.getItem("moodflow-locale");
       return {
-        theme: storedTheme === "light" ? "light" : "dark",
+        theme: storedTheme === "dark" ? "dark" : "light",
         notifications: true,
-        reminderTime: "20:00",
+        reminderTime: DEFAULT_REMINDER_TIME,
         language: storedLocale === "ar" ? "ar" : "en",
         exportFormat: "json",
       } as UserSettings;
@@ -394,7 +354,16 @@ export function useSyncStore() {
       const timeStr = params.time?.trim() || formatTime(now);
       const plainText = params.text || "";
       const sentiment = analyzeSentiment(plainText);
-      const encryptedText = await encryptJournalText(plainText, userId);
+      let encryptedText: string;
+      try {
+        encryptedText = await encryptJournalText(plainText, userId);
+      } catch (err) {
+        if (err instanceof VaultEncryptionError) {
+          console.error("[SyncStore] Journal encryption failed:", err.message);
+          throw err;
+        }
+        throw new VaultEncryptionError();
+      }
       const tempId = params._tempId || generateId();
 
       const payload = {
@@ -405,7 +374,7 @@ export function useSyncStore() {
         date: dateStr,
         time: timeStr,
         sentiment_score: sentiment.score,
-        sentiment_keywords: sentiment.keywords,
+        sentiment_keywords: [] as string[],
       };
 
       const buildLocalEntry = (id: string, rawOrDecryptedText: string): MoodEntry => ({
@@ -418,7 +387,7 @@ export function useSyncStore() {
         tags: params.tags,
         sentiment: {
           score: sentiment.score,
-          keywords: sentiment.keywords,
+          keywords: [],
         },
       });
 
@@ -617,10 +586,18 @@ export function useSyncStore() {
       let encryptedText: string | undefined;
       if (params.text !== undefined) {
         const sentiment = analyzeSentiment(params.text);
-        encryptedText = await encryptJournalText(params.text, userId);
+        try {
+          encryptedText = await encryptJournalText(params.text, userId);
+        } catch (err) {
+          if (err instanceof VaultEncryptionError) {
+            console.error("[SyncStore] Journal encryption failed:", err.message);
+            throw err;
+          }
+          throw new VaultEncryptionError();
+        }
         body.text = encryptedText;
         body.sentiment_score = sentiment.score;
-        body.sentiment_keywords = sentiment.keywords;
+        body.sentiment_keywords = [];
       }
 
       const queueUpdate = () => {
@@ -1005,36 +982,8 @@ export function useSyncStore() {
 
   const exportData = useCallback(
     (format: "json" | "csv") => {
-      let content: string;
-      let mimeType: string;
-
-      if (format === "json") {
-        content = JSON.stringify(entries, null, 2);
-        mimeType = "application/json";
-      } else {
-        const headers = [
-          "Date",
-          "Time",
-          "Mood",
-          "Intensity",
-          "Text",
-          "Tags",
-          "Sentiment Score",
-        ];
-        const rows = entries.map((e) => [
-          e.date,
-          e.time,
-          e.mood,
-          String(e.intensity ?? 50),
-          sanitizeCsvCell(e.text || ""),
-          sanitizeCsvCell((e.tags || []).join("; ")),
-          String(e.sentiment?.score ?? ""),
-        ]);
-        content =
-          "\uFEFF" +
-          [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-        mimeType = "text/csv;charset=utf-8;";
-      }
+      const { content, mimeType } =
+        format === "json" ? buildJsonExport(entries) : buildCsvExport(entries);
 
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);

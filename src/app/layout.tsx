@@ -1,12 +1,45 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import {
+  Alexandria,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Readex_Pro,
+} from "next/font/google";
 import { Providers } from "@/lib/providers";
 import CookieConsent from "@/components/ui/CookieConsent";
 import InstallPrompt from "@/components/ui/InstallPrompt";
 import ServiceWorkerRegistration from "@/components/ui/ServiceWorkerRegistration";
-import AppLockGate from "@/components/ui/AppLockGate";
-import NotificationScheduler from "@/components/ui/NotificationScheduler";
 import ThemeScript from "@/components/ThemeScript";
 import "./globals.css";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const alexandria = Alexandria({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-alexandria",
+  display: "swap",
+});
+
+const readexPro = Readex_Pro({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-readex",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "MoodFlow - Your Daily Mood Journal",
@@ -37,29 +70,43 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: "#060C1A",
+  themeColor: "#cde4ef",
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get("x-nonce") || undefined;
+
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable} ${jetbrainsMono.variable}`}
+      data-scenic="sunlit-terrace"
+      suppressHydrationWarning
+    >
       <head>
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `
               try {
                 var t = localStorage.getItem('moodflow-theme');
-                if (t === 'light') {
-                  document.documentElement.classList.remove('dark');
-                  document.documentElement.classList.add('light');
-                } else {
+                if (t === 'dark') {
                   document.documentElement.classList.remove('light');
                   document.documentElement.classList.add('dark');
+                } else {
+                  document.documentElement.classList.remove('dark');
+                  document.documentElement.classList.add('light');
+                }
+                var p = localStorage.getItem('moodflow-palette');
+                if (!p || p === '9') {
+                  document.documentElement.setAttribute('data-scenic', 'sunlit-terrace');
+                } else {
+                  document.documentElement.removeAttribute('data-scenic');
                 }
                 var l = localStorage.getItem('moodflow-locale');
                 if (l === 'ar') {
@@ -87,15 +134,12 @@ export default function RootLayout({
       <body className="font-sans antialiased min-h-screen">
         <ThemeScript />
         <Providers>
-          <AppLockGate>
-            <main className="min-h-screen">
-              {children}
-            </main>
-          </AppLockGate>
+          <main className="min-h-screen">
+            {children}
+          </main>
           <CookieConsent />
           <InstallPrompt />
           <ServiceWorkerRegistration />
-          <NotificationScheduler />
         </Providers>
       </body>
     </html>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionFromRequest } from "@/lib/jwt";
+import { validateSessionTokenVersion } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/server-supabase";
 import { normalizeSubscriptionTier } from "@/lib/subscription";
@@ -44,13 +44,8 @@ function mapRows(
 }
 
 export async function GET(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`leaderboard:get:${session.userId}`, 60, 60_000);
   if (!rate.allowed) {
@@ -91,23 +86,6 @@ export async function GET(request: Request) {
       { error: "Failed to load leaderboard profile", code: "DB_ERROR" },
       { status: 500, headers: { "Cache-Control": "no-store" } }
     );
-  }
-
-  // Keep the caller's opted-in profile metrics fresh on load
-  if (myProfile) {
-    await supabaseAdmin
-      .from("leaderboard_profiles")
-      .update({
-        consistency_entries: myMetrics.consistencyEntries,
-        active_days: myMetrics.activeDays,
-        current_streak: myMetrics.currentStreak,
-        baseline_wellness: myMetrics.baselineWellness,
-        recent_wellness: myMetrics.recentWellness,
-        improvement_delta: myMetrics.improvementDelta,
-        qualified_for_growth: myMetrics.qualifiedForGrowth,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", session.userId);
   }
 
   const [entriesRes, improvedRes] = await Promise.all([
@@ -183,13 +161,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Not authenticated", code: "UNAUTHORIZED" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
-  }
+  const { session, response } = await validateSessionTokenVersion(request);
+  if (!session) return response!;
 
   const rate = await checkRateLimit(`leaderboard:write:${session.userId}`, 20, 15 * 60_000);
   if (!rate.allowed) {
