@@ -26,6 +26,14 @@ export async function bffFetch<T>(
       if (response.status === 401 && typeof window !== "undefined") {
         localStorage.removeItem("mood-tracker-session");
         clearUserVaultKey();
+        try {
+          if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: "CLEAR_AUTH_CACHE" });
+          }
+        } catch {
+          // Ignore service worker cache clear errors
+        }
+        window.dispatchEvent(new Event("moodflow-auth-change"));
       }
       const errBody = await response.json().catch(() => ({}));
       return {

@@ -7,6 +7,8 @@ import {
 
 export type ScenicSceneKey =
   | "mashrabiya-arcade"
+  | "nile-canal"
+  | "olive-terrace"
   | "sunlit-terrace"
   | "triple-arches";
 
@@ -24,7 +26,13 @@ export interface ScenicSceneConfig {
   darkVeil: string;
   showSkyHalo: boolean;
   pingPong: boolean;
+  seamlessLoop: boolean;
 }
+
+export const SCENIC_PIXELS_PER_FRAME = 16;
+export const SCENIC_DEFAULT_LERP_FACTOR = 0.07;
+export const SCENIC_DEFAULT_MAX_STEP_PER_RAF = 0.75;
+export const SCENIC_SNAP_THRESHOLD = 0.04;
 
 export function getScenicFramePath(
   frameDir: string,
@@ -56,6 +64,53 @@ export function computeScenicTargetFrame(
   return progress * (safeTotal - 1);
 }
 
+export interface ScenicScrollOptions {
+  pingPong?: boolean;
+  seamlessLoop?: boolean;
+  pixelsPerFrame?: number;
+}
+
+export function computeScenicTargetFrameFromScroll(
+  scrollY: number,
+  maxScroll: number,
+  totalFrames: number,
+  options: ScenicScrollOptions = {}
+): number {
+  const safeTotal = Number.isFinite(totalFrames)
+    ? Math.max(1, Math.floor(totalFrames))
+    : 1;
+  if (!Number.isFinite(maxScroll) || maxScroll <= 0 || safeTotal <= 1) {
+    return 0;
+  }
+
+  const pixelsPerFrame =
+    Number.isFinite(options.pixelsPerFrame) && (options.pixelsPerFrame ?? 0) > 0
+      ? Number(options.pixelsPerFrame)
+      : SCENIC_PIXELS_PER_FRAME;
+  const minSpanPx = (safeTotal - 1) * pixelsPerFrame;
+  const effectiveSpanPx = Math.max(maxScroll * 2, minSpanPx);
+  const safeScrollY = Math.max(0, Number.isFinite(scrollY) ? scrollY : 0);
+
+  if (options.seamlessLoop) {
+    const cycleProgress = (safeScrollY / effectiveSpanPx) % 1;
+    return cycleProgress * (safeTotal - 1);
+  }
+
+  if (options.pingPong) {
+    const phase = (safeScrollY / (effectiveSpanPx * 2)) % 1;
+    const triangle = phase <= 0.5 ? phase * 2 : (1 - phase) * 2;
+    return triangle * (safeTotal - 1);
+  }
+
+  const cycle = safeScrollY / effectiveSpanPx;
+  if (cycle <= 1) {
+    return cycle * (safeTotal - 1);
+  }
+  const mod = cycle % 2;
+  const reverse = mod <= 1 ? mod : 2 - mod;
+  return Math.max(0, Math.min(1, reverse)) * (safeTotal - 1);
+}
+
 export function stepScenicFrame(
   currentFrame: number,
   targetFrame: number,
@@ -77,11 +132,23 @@ export function stepScenicFrame(
 const MASHRABIYA_FRAME_DIR = "/media/mashrabiya_arcade";
 const MASHRABIYA_TOTAL_FRAMES = 240;
 
+const NILE_CANAL_FRAME_DIR = "/media/nile_canal";
+const NILE_CANAL_TOTAL_FRAMES = 240;
+
+const OLIVE_TERRACE_FRAME_DIR = "/media/olive_terrace";
+const OLIVE_TERRACE_TOTAL_FRAMES = 240;
+
 const TRIPLE_ARCHES_FRAME_DIR = "/media/triple_arches";
 const TRIPLE_ARCHES_TOTAL_FRAMES = 240;
 
 const getMashrabiyaFramePath = (index: number): string =>
   getScenicFramePath(MASHRABIYA_FRAME_DIR, MASHRABIYA_TOTAL_FRAMES, index);
+
+const getNileCanalFramePath = (index: number): string =>
+  getScenicFramePath(NILE_CANAL_FRAME_DIR, NILE_CANAL_TOTAL_FRAMES, index);
+
+const getOliveTerraceFramePath = (index: number): string =>
+  getScenicFramePath(OLIVE_TERRACE_FRAME_DIR, OLIVE_TERRACE_TOTAL_FRAMES, index);
 
 const getTripleArchesFramePath = (index: number): string =>
   getScenicFramePath(TRIPLE_ARCHES_FRAME_DIR, TRIPLE_ARCHES_TOTAL_FRAMES, index);
@@ -102,7 +169,44 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     darkVeil:
       "linear-gradient(180deg, rgba(16,13,10,0.68) 0%, rgba(20,16,12,0.52) 48%, rgba(12,10,8,0.78) 100%)",
     showSkyHalo: false,
-    pingPong: true,
+    pingPong: false,
+    seamlessLoop: false,
+  },
+  12: {
+    id: "nile-canal",
+    paletteId: 12,
+    totalFrames: NILE_CANAL_TOTAL_FRAMES,
+    reducedFrameIndex: 119,
+    posterUrl: "/media/nile_canal/poster_21_nile_canal.jpg",
+    frameDir: NILE_CANAL_FRAME_DIR,
+    getFramePath: getNileCanalFramePath,
+    lightPosterBg: "#dfe8e2",
+    darkPosterBg: "#0f1716",
+    lightVeil:
+      "linear-gradient(180deg, rgba(242,247,244,0.46) 0%, rgba(238,244,239,0.20) 48%, rgba(227,235,224,0.48) 100%)",
+    darkVeil:
+      "linear-gradient(180deg, rgba(12,20,19,0.70) 0%, rgba(15,24,22,0.56) 48%, rgba(10,16,15,0.78) 100%)",
+    showSkyHalo: false,
+    pingPong: false,
+    seamlessLoop: true,
+  },
+  13: {
+    id: "olive-terrace",
+    paletteId: 13,
+    totalFrames: OLIVE_TERRACE_TOTAL_FRAMES,
+    reducedFrameIndex: 119,
+    posterUrl: "/media/olive_terrace/poster_22_olive_terrace.jpg",
+    frameDir: OLIVE_TERRACE_FRAME_DIR,
+    getFramePath: getOliveTerraceFramePath,
+    lightPosterBg: "#e8e3d6",
+    darkPosterBg: "#141813",
+    lightVeil:
+      "linear-gradient(180deg, rgba(246,243,235,0.48) 0%, rgba(242,239,229,0.22) 48%, rgba(232,226,211,0.50) 100%)",
+    darkVeil:
+      "linear-gradient(180deg, rgba(16,20,15,0.70) 0%, rgba(20,25,19,0.56) 48%, rgba(12,16,12,0.78) 100%)",
+    showSkyHalo: false,
+    pingPong: false,
+    seamlessLoop: true,
   },
   9: {
     id: "sunlit-terrace",
@@ -119,7 +223,8 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     darkVeil:
       "linear-gradient(180deg, rgba(8, 22, 34, 0.72) 0%, rgba(10, 25, 36, 0.64) 45%, rgba(11, 29, 46, 0.80) 100%)",
     showSkyHalo: true,
-    pingPong: true,
+    pingPong: false,
+    seamlessLoop: false,
   },
   11: {
     id: "triple-arches",
@@ -136,7 +241,8 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     darkVeil:
       "linear-gradient(180deg, rgba(15,13,11,0.66) 0%, rgba(18,16,13,0.50) 48%, rgba(12,10,9,0.76) 100%)",
     showSkyHalo: false,
-    pingPong: true,
+    pingPong: false,
+    seamlessLoop: false,
   },
 };
 

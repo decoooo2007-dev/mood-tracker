@@ -102,7 +102,7 @@ export const translations = {
     // Error messages
     "error.fillAllFields": "Please fill in all fields",
     "error.usernameMinLength": "Username must be at least 3 characters",
-    "error.passwordMinLength": "Password must be at least 4 characters",
+    "error.passwordMinLength": "Password must be at least 8 characters",
     "error.passwordsDoNotMatch": "Passwords do not match",
     "error.signInFailed": "Invalid username or password",
     "error.signUpFailed": "Failed to create account",
@@ -330,7 +330,7 @@ export const translations = {
     "report.topTags": "Top Associated Tags",
     // Track 2 & Track 3: Visual Identity, Heatmap, Factors, Backfill, iOS Install, Wellness
     "appearance.palette": "Color Palette",
-    "appearance.paletteDesc": "Choose from 9 curated atmospheric themes",
+    "appearance.paletteDesc": "Choose from 13 curated atmospheric & scenic themes",
     "appearance.scenicBadge": "240-Frame Live",
     "appearance.moodStyle": "Mood Button Style",
     "appearance.moodStyleDesc": "Customize the tactile feel of mood buttons",
@@ -513,7 +513,7 @@ export const translations = {
     // Error messages
     "error.fillAllFields": "يرجى ملء جميع الحقول",
     "error.usernameMinLength": "يجب أن يكون اسم المستخدم 3 أحرف على الأقل",
-    "error.passwordMinLength": "يجب أن تكون كلمة المرور 4 أحرف على الأقل",
+    "error.passwordMinLength": "يجب أن تكون كلمة المرور ٨ أحرف على الأقل",
     "error.passwordsDoNotMatch": "كلمات المرور غير متطابقة",
     "error.signInFailed": "اسم المستخدم أو كلمة المرور غير صحيحة",
     "error.signUpFailed": "فشل في إنشاء الحساب",
@@ -741,7 +741,7 @@ export const translations = {
     "report.topTags": "أبرز الوسوم المرتبطة بالمشاعر",
     // Track 2 & Track 3: Visual Identity, Heatmap, Factors, Backfill, iOS Install, Wellness
     "appearance.palette": "لوحة الألوان",
-    "appearance.paletteDesc": "اختر من بين ٩ سمات لونية متناغمة",
+    "appearance.paletteDesc": "اختر من بين ١٣ سمة لونية ومشهداً تفاعلياً متناغماً",
     "appearance.scenicBadge": "خلفية تفاعلية",
     "appearance.moodStyle": "نمط أزرار المزاج",
     "appearance.moodStyleDesc": "خصص الشكل اللمسي لأزرار المشاعر",

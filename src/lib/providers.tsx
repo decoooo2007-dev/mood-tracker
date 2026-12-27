@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion, domAnimation } from "framer-motion";
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { getSession, signOut as authSignOut, verifyServerSession } from "@/lib/auth";
+import { bffFetch } from "@/lib/api-client";
 import { translations, Locale, TranslationKey, setLocale as setI18nLocale } from "@/lib/i18n/translations";
 import type { SubscriptionTier } from "@/types/mood";
 
@@ -147,6 +148,12 @@ function LanguageProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("moodflow-locale", newLocale);
     document.documentElement.dir = newLocale === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = newLocale;
+    if (getSession()) {
+      bffFetch("/api/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ language: newLocale }),
+      }).catch(() => {});
+    }
   }, []);
 
   const toggleLanguage = useCallback(() => {
@@ -205,7 +212,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <LazyMotion features={domAnimation}>
+      <LazyMotion features={domAnimation} strict>
         <AuthProvider>
           <LanguageProvider>{children}</LanguageProvider>
         </AuthProvider>

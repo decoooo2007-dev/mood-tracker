@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import {
   Alexandria,
-  JetBrains_Mono,
   Plus_Jakarta_Sans,
   Readex_Pro,
 } from "next/font/google";
@@ -21,24 +20,19 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 const alexandria = Alexandria({
-  subsets: ["arabic", "latin"],
+  subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-alexandria",
   display: "swap",
+  preload: false,
 });
 
 const readexPro = Readex_Pro({
-  subsets: ["arabic", "latin"],
+  subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-readex",
   display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-mono",
-  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -84,7 +78,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable} ${jetbrainsMono.variable}`}
+      className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable}`}
       data-scenic="mashrabiya-arcade"
       suppressHydrationWarning
     >
@@ -105,6 +99,10 @@ export default async function RootLayout({
                 var p = localStorage.getItem('moodflow-palette');
                 if (!p || p === '10') {
                   document.documentElement.setAttribute('data-scenic', 'mashrabiya-arcade');
+                } else if (p === '12') {
+                  document.documentElement.setAttribute('data-scenic', 'nile-canal');
+                } else if (p === '13') {
+                  document.documentElement.setAttribute('data-scenic', 'olive-terrace');
                 } else if (p === '9') {
                   document.documentElement.setAttribute('data-scenic', 'sunlit-terrace');
                 } else if (p === '11') {

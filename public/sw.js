@@ -1,4 +1,4 @@
-const CACHE_NAME = "moodflow-v5";
+const CACHE_NAME = "moodflow-v6";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_ASSETS = [

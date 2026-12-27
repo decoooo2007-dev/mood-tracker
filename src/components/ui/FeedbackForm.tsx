@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { X, Send, Star, Check } from "lucide-react";
 import { translations, Locale } from "@/lib/i18n/translations";
 
@@ -78,7 +78,7 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
       {isOpen && (
         <>
           {/* Backdrop */}
-          <motion.div
+          <m.div
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -87,14 +87,14 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
           />
 
           {/* Modal */}
-          <motion.div
+          <m.div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <motion.div
-              className="w-full max-w-md pointer-events-auto backdrop-blur-xl bg-white/10 rounded-3xl border border-white/20 shadow-2xl overflow-hidden"
+            <m.div
+              className="w-full max-w-md pointer-events-auto glass-modal rounded-3xl border border-white/20 shadow-2xl overflow-hidden"
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
@@ -103,59 +103,63 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
             >
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b border-white/10">
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold theme-text-primary">
                   {t("feedback.title")}
                 </h2>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-colors"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white/10 rounded-xl transition-colors theme-text-secondary"
+                  aria-label={t("report.close")}
                 >
-                  <X className="w-5 h-5 text-white/60" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Content */}
               <div className="p-4 space-y-4">
                 {sent ? (
-                  <motion.div
+                  <m.div
                     className="flex flex-col items-center justify-center py-8"
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                   >
                     <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mb-4">
-                      <Check className="w-8 h-8 text-green-400" />
+                      <Check className="w-8 h-8 stat-positive" />
                     </div>
-                    <p className="text-white font-medium">{t("feedback.thankYou")}</p>
-                    <p className="text-white/60 text-sm mt-1">{t("feedback.received")}</p>
-                  </motion.div>
+                    <p className="theme-text-primary font-medium">{t("feedback.thankYou")}</p>
+                    <p className="theme-text-secondary text-sm mt-1">{t("feedback.received")}</p>
+                  </m.div>
                 ) : (
                   <>
                     {/* Rating */}
                     <div>
-                      <label className={`block text-sm text-white/60 mb-2 ${isArabic ? "text-right" : ""}`}>
+                      <label className={`block text-sm theme-text-secondary mb-2 ${isArabic ? "text-right" : ""}`}>
                         {t("feedback.howLikely")}
                       </label>
                       <div className={`flex items-center justify-center gap-2 ${isArabic ? "flex-row-reverse" : ""}`}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <button
                             key={star}
+                            type="button"
                             onClick={() => setRating(star)}
                             onMouseEnter={() => setHoverRating(star)}
                             onMouseLeave={() => setHoverRating(0)}
-                            className="p-1 transition-transform hover:scale-110"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center transition-transform hover:scale-110"
+                            aria-label={isArabic ? `تقييم ${star} من ٥` : `${star} star`}
                           >
                             <Star
                               className={`w-8 h-8 transition-colors ${
                                 star <= (hoverRating || rating)
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "text-white/30"
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "theme-text-muted opacity-40"
                               }`}
                             />
                           </button>
                         ))}
                       </div>
                       {(hoverRating || rating) > 0 && (
-                        <p className={`text-center text-sm text-white/80 mt-2 ${isArabic ? "text-right" : ""}`}>
+                        <p className={`text-center text-sm theme-text-primary font-medium mt-2 ${isArabic ? "text-right" : ""}`}>
                           {ratingLabels[(hoverRating || rating) - 1]}
                         </p>
                       )}
@@ -175,45 +179,47 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
 
                     {/* Message */}
                     <div>
-                      <label className={`block text-sm text-white/60 mb-2 ${isArabic ? "text-right" : ""}`}>
+                      <label className={`block text-sm theme-text-secondary mb-2 ${isArabic ? "text-right" : ""}`}>
                         {t("feedback.feedback")}
                       </label>
                       <textarea
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder={t("feedback.placeholder")}
-                        className={`w-full h-28 p-3 bg-white/10 rounded-xl border border-white/20 text-white placeholder-white/40 outline-none focus:border-white/40 resize-none ${
+                        maxLength={2000}
+                        className={`w-full h-28 p-3 recessed-well rounded-xl theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none resize-none ${
                           isArabic ? "text-right" : ""
                         }`}
                       />
-                      <p className={`text-xs text-white/40 mt-1 ${isArabic ? "text-right" : ""}`}>
-                        {message.length} / 10
+                      <p className={`text-xs theme-text-muted mt-1 tabular-nums ${isArabic ? "text-right" : ""}`}>
+                        <bdi dir="ltr">{message.length} / 2000</bdi>
                       </p>
                     </div>
 
                     {/* Error */}
                     {error && (
-                      <motion.p
-                        className="text-red-400 text-sm text-center"
+                      <m.p
+                        className="stat-negative text-sm text-center font-medium"
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                       >
                         {error}
-                      </motion.p>
+                      </m.p>
                     )}
 
                     {/* Submit */}
                     <button
+                      type="button"
                       onClick={handleSubmit}
                       disabled={isSending}
-                      className={`w-full py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all ${
+                      className={`w-full py-3 min-h-[44px] rounded-xl font-medium flex items-center justify-center gap-2 transition-opacity ${
                         isSending
-                          ? "bg-white/10 text-white/40 cursor-not-allowed"
-                          : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:opacity-90"
+                          ? "recessed-well theme-text-muted cursor-not-allowed"
+                          : "accent-gradient-btn hover:opacity-90"
                       }`}
                     >
                       {isSending ? (
-                        <motion.div
+                        <m.div
                           className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full"
                           animate={{ rotate: 360 }}
                           transition={{ duration: 1, repeat: Infinity }}
@@ -226,8 +232,8 @@ export default function FeedbackForm({ isOpen, onClose, locale }: FeedbackFormPr
                   </>
                 )}
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>

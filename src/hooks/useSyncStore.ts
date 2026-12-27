@@ -16,7 +16,7 @@ import { getSession } from "@/lib/auth";
 import { useAuth } from "@/lib/providers";
 import {
   encryptJournalText,
-  decryptJournalText,
+  decryptJournalTextWithStatus,
   peekDecryptedJournalText,
   onVaultCleared,
   VaultEncryptionError,
@@ -70,10 +70,14 @@ async function decryptEntriesList(
   userId: string
 ): Promise<MoodEntry[]> {
   const decrypted = await Promise.all(
-    rawEntries.map(async (entry) => ({
-      ...entry,
-      text: await decryptJournalText(entry.text || "", userId),
-    }))
+    rawEntries.map(async (entry) => {
+      const result = await decryptJournalTextWithStatus(entry.text || "", userId);
+      return {
+        ...entry,
+        text: result.text,
+        noteLocked: result.locked,
+      };
+    })
   );
   memoryEntriesCache.set(userId, decrypted);
   return decrypted;
@@ -118,14 +122,18 @@ export function useSyncStore() {
     try {
       while (remaining.length > 0) {
         const item = remaining[0];
-        let res: { error: Error | null; isNetworkError?: boolean } = {
+        let res: { error: Error | null; status?: number; isNetworkError?: boolean } = {
           error: null,
         };
 
         if (item.type === "CREATE") {
+          const payloadWithId = {
+            ...item.payload,
+            client_entry_id: item.payload.client_entry_id || item.tempId,
+          };
           res = await bffFetch<MoodEntry>("/api/entries", {
             method: "POST",
-            body: JSON.stringify(item.payload),
+            body: JSON.stringify(payloadWithId),
           });
         } else if (item.type === "UPDATE") {
           if (UUID_REGEX.test(item.targetId)) {
@@ -146,12 +154,17 @@ export function useSyncStore() {
           });
         }
 
-        if (res.isNetworkError) {
-          // Stop flushing on network drop; preserve remaining queue
+        // Pause replay on network drops, auth expiry, rate limiting, or server errors (never drop user data!)
+        if (
+          res.isNetworkError ||
+          res.status === 401 ||
+          res.status === 429 ||
+          (typeof res.status === "number" && res.status >= 500)
+        ) {
           break;
         }
 
-        // Remove processed item (even if 400/404 so a stale item never blocks the queue forever)
+        // Remove processed item on 2xx or permanent 400/404 validation errors
         remaining.shift();
         saveOfflineQueue(userId, remaining);
         setPendingSyncCount(remaining.length);
@@ -327,9 +340,11 @@ export function useSyncStore() {
     const stored = localStorage.getItem("moodflow-theme");
     if (stored !== serverSettings.theme) {
       localStorage.setItem("moodflow-theme", serverSettings.theme);
+      setStoredMoodReactive(serverSettings.theme === "light");
       applyAppearanceTokens({
         ...getStoredAppearance(),
         theme: serverSettings.theme,
+        moodReactive: serverSettings.theme === "light",
       });
       dispatchAppearanceChange();
     }
@@ -365,8 +380,13 @@ export function useSyncStore() {
         throw new VaultEncryptionError();
       }
       const tempId = params._tempId || generateId();
+      const clientEntryId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${tempId}-${Date.now()}`;
 
       const payload = {
+        client_entry_id: clientEntryId,
         mood: params.mood,
         intensity: params.intensity,
         text: encryptedText,
@@ -435,9 +455,15 @@ export function useSyncStore() {
         throw error || new Error("Failed to create mood entry");
       }
 
+      saveCachedEntries(userId, [
+        { ...data, text: encryptedText },
+        ...getCachedEntries(userId).filter((e) => e.id !== data.id),
+      ]);
+
       return {
         ...data,
         text: plainText,
+        noteLocked: false,
       };
     },
     onMutate: async (newParams) => {
@@ -532,6 +558,10 @@ export function useSyncStore() {
       }
 
       if (error) throw error;
+      saveCachedEntries(
+        userId,
+        getCachedEntries(userId).filter((e) => e.id !== id)
+      );
       return id;
     },
     onMutate: async (deletedId) => {
@@ -578,6 +608,15 @@ export function useSyncStore() {
       text?: string;
       tags?: string[];
     }) => {
+      const existingEntries =
+        queryClient.getQueryData<MoodEntry[]>(["mood-entries", userId]) || [];
+      const existingEntry = existingEntries.find((e) => e.id === params.id);
+      if (existingEntry?.noteLocked && params.text !== undefined) {
+        throw new VaultEncryptionError(
+          "Cannot overwrite a locked encrypted note. Sign in with your password to unlock it first."
+        );
+      }
+
       const body: Record<string, unknown> = {};
       if (params.mood !== undefined) body.mood = params.mood;
       if (params.intensity !== undefined) body.intensity = params.intensity;
@@ -685,12 +724,20 @@ export function useSyncStore() {
       }
 
       if (error || !data) throw error || new Error("Failed to update entry");
+      saveCachedEntries(
+        userId,
+        getCachedEntries(userId).map((e) =>
+          e.id === params.id ? { ...e, ...data } : e
+        )
+      );
+      const updatedText =
+        params.text !== undefined
+          ? { text: params.text, locked: false }
+          : await decryptJournalTextWithStatus(data.text || "", userId);
       return {
         ...data,
-        text:
-          params.text !== undefined
-            ? params.text
-            : await decryptJournalText(data.text || "", userId),
+        text: updatedText.text,
+        noteLocked: updatedText.locked,
       };
     },
     onMutate: async (updatedParams) => {
@@ -797,7 +844,7 @@ export function useSyncStore() {
     [localSettings, queryClient]
   );
 
-  // Update settings mutation
+  // Update settings mutation (single PATCH request — no duplicate theme PATCH)
   const updateSettingsMutation = useMutation({
     mutationFn: async (updates: Partial<UserSettings>) => {
       if (updates.theme !== undefined) {
@@ -817,6 +864,10 @@ export function useSyncStore() {
         body.exportFormat = updates.exportFormat;
       }
 
+      if (Object.keys(body).length === 0) {
+        return null;
+      }
+
       const { data, error } = await bffFetch<Record<string, unknown>>(
         "/api/settings",
         {
@@ -828,8 +879,10 @@ export function useSyncStore() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-settings", userId] });
+    onSuccess: (data) => {
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: ["user-settings", userId] });
+      }
     },
   });
 

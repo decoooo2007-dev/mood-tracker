@@ -175,7 +175,7 @@ export default function MoodHeatmap({ entries }: MoodHeatmapProps) {
                 key={r.value}
                 type="button"
                 onClick={() => setRangeDays(r.value)}
-                className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-full font-semibold transition-colors ${
                   active ? "accent-gradient-btn" : "theme-text-secondary hover:opacity-90"
                 }`}
               >
@@ -323,7 +323,11 @@ export default function MoodHeatmap({ entries }: MoodHeatmapProps) {
               <span className="font-semibold theme-text-primary">{inspected.date}</span>
               {inspected.entry ? (
                 <span className="font-medium theme-text-secondary">
-                  · {tmood(inspected.entry.mood)} ({inspected.entry.intensity}%)
+                  · {tmood(inspected.entry.mood)} (
+                  <bdi dir="ltr" className="tabular-nums">
+                    {inspected.entry.intensity}%
+                  </bdi>
+                  )
                 </span>
               ) : (
                 <span className="theme-text-muted">· {t("heatmap.noEntry")}</span>

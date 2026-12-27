@@ -8,7 +8,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 
 function formatSettingsRow(row: Record<string, unknown> | null, userId: string) {
-  const theme = row?.theme === "light" ? "light" : "dark";
+  const theme = row?.theme === "dark" ? "dark" : "light";
   const notifications =
     typeof row?.notifications === "boolean" ? row.notifications : true;
   const reminderTime =

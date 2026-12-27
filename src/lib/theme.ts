@@ -97,6 +97,104 @@ export const PALETTES: ThemePalette[] = [
     },
   },
   {
+    id: 12,
+    nameEn: "Nile Canal & Palms",
+    nameAr: "قناة النيل والنخيل",
+    swatch: "linear-gradient(135deg, #dfe8e2, #1d6f6a, #9a7b4f)",
+    isScenicCanvas: true,
+    scenicKey: "nile-canal",
+    light: {
+      bgPrimary: "#dfe8e2",
+      bgStart: "#edf3ef",
+      bgMid: "#dfe8e2",
+      bgEnd: "#d4dfd7",
+      blob1: "rgba(29, 111, 106, 0.14)",
+      blob2: "rgba(154, 123, 79, 0.14)",
+      blob3: "rgba(43, 122, 91, 0.10)",
+      accentFrom: "#1d6f6a",
+      accentVia: "#2b7a5b",
+      accentTo: "#9a7b4f",
+      accentSolid: "#1d6f6a",
+      accentSoft: "rgba(29, 111, 106, 0.12)",
+      accentBorder: "rgba(29, 111, 106, 0.30)",
+      accentText: "#162d2a",
+      spotPrism: "rgba(29, 111, 106, 0.14)",
+      cardBase: "rgba(252, 254, 252, 0.86)",
+      lightShadow: "rgba(22, 45, 42, 0.14)",
+      chartStroke: "#1d6f6a",
+      chartDot: "#9a7b4f",
+    },
+    dark: {
+      bgPrimary: "#0f1716",
+      bgStart: "#0c1312",
+      bgMid: "#131e1c",
+      bgEnd: "#172421",
+      blob1: "rgba(52, 160, 152, 0.18)",
+      blob2: "rgba(190, 154, 98, 0.14)",
+      blob3: "rgba(49, 155, 118, 0.14)",
+      accentFrom: "#34a098",
+      accentVia: "#319b76",
+      accentTo: "#be9a62",
+      accentSolid: "#34a098",
+      accentSoft: "rgba(52, 160, 152, 0.22)",
+      accentBorder: "rgba(92, 196, 188, 0.42)",
+      accentText: "#dfece9",
+      spotPrism: "rgba(52, 160, 152, 0.18)",
+      cardBase: "rgba(15, 23, 22, 0.76)",
+      chartStroke: "#5cc4bc",
+      chartDot: "#be9a62",
+    },
+  },
+  {
+    id: 13,
+    nameEn: "Olive Terrace & Water",
+    nameAr: "شرفة الزيتون والماء",
+    swatch: "linear-gradient(135deg, #e8e3d6, #3d7b74, #5c734e)",
+    isScenicCanvas: true,
+    scenicKey: "olive-terrace",
+    light: {
+      bgPrimary: "#e8e3d6",
+      bgStart: "#f2eee4",
+      bgMid: "#e8e3d6",
+      bgEnd: "#dcd5c4",
+      blob1: "rgba(61, 123, 116, 0.14)",
+      blob2: "rgba(92, 115, 78, 0.14)",
+      blob3: "rgba(153, 125, 86, 0.10)",
+      accentFrom: "#3d7b74",
+      accentVia: "#5c734e",
+      accentTo: "#997d56",
+      accentSolid: "#3d7b74",
+      accentSoft: "rgba(61, 123, 116, 0.12)",
+      accentBorder: "rgba(61, 123, 116, 0.30)",
+      accentText: "#232a20",
+      spotPrism: "rgba(61, 123, 116, 0.14)",
+      cardBase: "rgba(253, 251, 247, 0.86)",
+      lightShadow: "rgba(35, 42, 32, 0.14)",
+      chartStroke: "#3d7b74",
+      chartDot: "#5c734e",
+    },
+    dark: {
+      bgPrimary: "#141813",
+      bgStart: "#10140f",
+      bgMid: "#191f18",
+      bgEnd: "#1f261d",
+      blob1: "rgba(86, 162, 152, 0.18)",
+      blob2: "rgba(126, 156, 108, 0.15)",
+      blob3: "rgba(182, 152, 108, 0.12)",
+      accentFrom: "#56a298",
+      accentVia: "#7e9c6c",
+      accentTo: "#b6986c",
+      accentSolid: "#56a298",
+      accentSoft: "rgba(86, 162, 152, 0.22)",
+      accentBorder: "rgba(122, 196, 186, 0.42)",
+      accentText: "#e6ebe1",
+      spotPrism: "rgba(86, 162, 152, 0.18)",
+      cardBase: "rgba(20, 24, 19, 0.76)",
+      chartStroke: "#7ac4ba",
+      chartDot: "#b6986c",
+    },
+  },
+  {
     id: 9,
     nameEn: "Sunlit Terrace",
     nameAr: "شرفة الشمس الساحلية",
@@ -688,6 +786,8 @@ export function applyAppearanceTokens(
   }
 
   const isCoastalLight = pal.scenicKey === "sunlit-terrace" && isLight;
+  const isNileLight = pal.scenicKey === "nile-canal" && isLight;
+  const isOliveLight = pal.scenicKey === "olive-terrace" && isLight;
   const isCourtyardLight =
     (pal.scenicKey === "mashrabiya-arcade" ||
       pal.scenicKey === "triple-arches") &&
@@ -699,6 +799,10 @@ export function applyAppearanceTokens(
     "--text-primary",
     isCourtyardLight
       ? "#231c14"
+      : isNileLight
+      ? "#162d2a"
+      : isOliveLight
+      ? "#232a20"
       : isCoastalLight
       ? "#0f3142"
       : isLight
@@ -709,6 +813,10 @@ export function applyAppearanceTokens(
     "--text-secondary",
     isCourtyardLight
       ? "#524436"
+      : isNileLight
+      ? "#32524d"
+      : isOliveLight
+      ? "#44503e"
       : isCoastalLight
       ? "#2a5366"
       : isLight
@@ -719,6 +827,10 @@ export function applyAppearanceTokens(
     "--text-tertiary",
     isCourtyardLight
       ? "#756555"
+      : isNileLight
+      ? "#52716b"
+      : isOliveLight
+      ? "#63705b"
       : isCoastalLight
       ? "#4b7283"
       : isLight
@@ -727,7 +839,7 @@ export function applyAppearanceTokens(
   );
   root.style.setProperty(
     "--border-color",
-    isCourtyardLight
+    isCourtyardLight || isNileLight || isOliveLight
       ? "rgba(255, 252, 246, 0.94)"
       : isCoastalLight
       ? "rgba(255, 255, 255, 0.94)"

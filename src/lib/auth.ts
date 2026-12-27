@@ -35,9 +35,13 @@ export async function verifyServerSession(): Promise<UserSession | null> {
   try {
     const res = await fetch("/api/auth/session", { credentials: "include", cache: "no-store" });
     if (!res.ok) {
-      localStorage.removeItem(SESSION_CACHE_KEY);
-      clearUserVaultKey();
-      return null;
+      if (res.status === 401) {
+        localStorage.removeItem(SESSION_CACHE_KEY);
+        clearUserVaultKey();
+        return null;
+      }
+      // Preserve local session/vault on transient 429 / 5xx responses
+      return getSession();
     }
     const data = await res.json();
     if (data?.authenticated && data?.user) {

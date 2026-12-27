@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Star, Send, Check, ArrowLeft } from "lucide-react";
 import GlassBackground from "@/components/ui/GlassBackground";
 import Navigation from "@/components/ui/Navigation";
@@ -16,6 +16,7 @@ export default function FeedbackPage() {
   const [hoverRating, setHoverRating] = useState(0);
   const [category, setCategory] = useState<FeedbackCategory>("general");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export default function FeedbackPage() {
       const response = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, category, message: message.trim() }),
+        body: JSON.stringify({ rating, category, message: message.trim(), website }),
       });
 
       if (response.ok) {
@@ -46,6 +47,7 @@ export default function FeedbackPage() {
           setSent(false);
           setRating(0);
           setMessage("");
+          setWebsite("");
           setCategory("general");
         }, 3000);
       } else {
@@ -82,57 +84,58 @@ export default function FeedbackPage() {
     <GlassBackground>
       <div className="max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-12" dir={isRtl ? "rtl" : "ltr"}>
         {/* Header */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-8"
         >
           <div className="flex justify-start mb-2">
             <button
+              type="button"
               onClick={() => window.history.back()}
-              className="flex items-center gap-1.5 text-white/60 hover:text-white text-xs transition-colors"
+              className="flex items-center gap-1.5 min-h-[44px] px-2 theme-text-secondary hover:opacity-100 opacity-85 text-xs transition-opacity"
             >
               <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
               <span>{isRtl ? "رجوع" : "Back"}</span>
             </button>
           </div>
 
-          <motion.div
+          <m.div
             className="inline-flex items-center justify-center w-16 h-16 rounded-3xl accent-avatar mb-4 shadow-lg"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
           >
             <Star className="w-8 h-8 text-white" />
-          </motion.div>
+          </m.div>
           <h1 className="text-3xl font-bold theme-text-primary mb-2">{t("feedback.title")}</h1>
           <p className="theme-text-secondary text-sm">{t("settings.feedbackDesc")}</p>
-        </motion.div>
+        </m.div>
 
         {/* Feedback Card */}
-        <motion.div
+        <m.div
           className="glass rounded-3xl p-6 shadow-2xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
           {sent ? (
-            <motion.div
+            <m.div
               className="flex flex-col items-center justify-center py-12"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
             >
-              <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4 text-emerald-400">
+              <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4 stat-positive">
                 <Check className="w-10 h-10" />
               </div>
-              <p className="text-white text-xl font-semibold">{t("feedback.thankYou")}</p>
-              <p className="text-white/60 mt-1 text-sm">{t("feedback.received")}</p>
-            </motion.div>
+              <p className="theme-text-primary text-xl font-semibold">{t("feedback.thankYou")}</p>
+              <p className="theme-text-secondary mt-1 text-sm">{t("feedback.received")}</p>
+            </m.div>
           ) : (
             <div className="space-y-6">
               {/* Star Rating */}
               <div>
-                <label className="block text-sm text-white/70 mb-3 font-medium">
+                <label className="block text-sm theme-text-secondary mb-3 font-medium">
                   {t("feedback.howLikely")}
                 </label>
                 <div className="flex items-center justify-center gap-1.5 sm:gap-2">
@@ -143,29 +146,41 @@ export default function FeedbackPage() {
                       onClick={() => setRating(star)}
                       onMouseEnter={() => setHoverRating(star)}
                       onMouseLeave={() => setHoverRating(0)}
-                      className="p-2 sm:p-3 transition-transform hover:scale-110 touch-target"
-                      aria-label={`${star} star`}
+                      className="p-2 sm:p-3 min-w-[44px] min-h-[44px] flex items-center justify-center transition-transform hover:scale-110"
+                      aria-label={isRtl ? `تقييم ${star} من ٥` : `${star} star`}
                     >
                       <Star
                         className={`w-8 h-8 sm:w-10 sm:h-10 transition-colors ${
                           star <= (hoverRating || rating)
                             ? "fill-amber-400 text-amber-400"
-                            : "text-white/25"
+                            : "theme-text-muted opacity-40"
                         }`}
                       />
                     </button>
                   ))}
                 </div>
                 {(hoverRating || rating) > 0 && (
-                  <p className="text-center text-sm font-medium text-amber-300 mt-2">
+                  <p className="text-center text-sm font-semibold text-amber-600 dark:text-amber-300 mt-2">
                     {ratingLabels[(hoverRating || rating) - 1]}
                   </p>
                 )}
               </div>
 
+              {/* Honeypot */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+              />
+
               {/* Category Picker */}
               <div>
-                <label className="block text-sm text-white/70 mb-2 font-medium">
+                <label className="block text-sm theme-text-secondary mb-2 font-medium">
                   {isRtl ? "نوع الملاحظة" : "Category"}
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -174,7 +189,7 @@ export default function FeedbackPage() {
                       key={c.id}
                       type="button"
                       onClick={() => setCategory(c.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                      className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-medium transition-colors ${
                         category === c.id
                           ? "accent-tag-active"
                           : "recessed-well theme-text-secondary"
@@ -189,13 +204,13 @@ export default function FeedbackPage() {
               {/* Message */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm text-white/70 font-medium">
+                  <label className="block text-sm theme-text-secondary font-medium">
                     {t("feedback.feedback")}
                   </label>
-                  <span className="text-xs text-white/40">
-                    {message.length} / 500{" "}
+                  <span className="text-xs theme-text-muted tabular-nums">
+                    <bdi dir="ltr">{message.length} / 2000</bdi>{" "}
                     {isTooShort && (
-                      <span className="text-amber-400">
+                      <span className="text-amber-600 dark:text-amber-400">
                         {isRtl ? "(١٠ أحرف على الأقل)" : "(min 10 chars)"}
                       </span>
                     )}
@@ -205,20 +220,20 @@ export default function FeedbackPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t("feedback.placeholder")}
-                  maxLength={500}
-                  className="w-full h-36 p-4 bg-white/10 rounded-2xl border border-white/20 text-white placeholder-white/40 outline-none focus:border-white/40 resize-none text-sm leading-relaxed"
+                  maxLength={2000}
+                  className="w-full h-36 p-4 recessed-well rounded-2xl theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] resize-none text-sm leading-relaxed"
                 />
               </div>
 
               {/* Error */}
               {error && (
-                <motion.p
-                  className="text-red-400 text-xs text-center"
+                <m.p
+                  className="stat-negative text-xs text-center font-medium"
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
                   {error}
-                </motion.p>
+                </m.p>
               )}
 
               {/* Submit */}
@@ -226,10 +241,10 @@ export default function FeedbackPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSending || rating === 0 || trimmedLength < 10}
-                className="w-full py-3.5 rounded-xl font-medium flex items-center justify-center gap-2 transition-all accent-gradient-btn disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+                className="w-full py-3.5 rounded-xl font-medium flex items-center justify-center gap-2 transition-opacity accent-gradient-btn disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
               >
                 {isSending ? (
-                  <motion.div
+                  <m.div
                     className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin"
                   />
                 ) : (
@@ -239,7 +254,7 @@ export default function FeedbackPage() {
               </button>
             </div>
           )}
-        </motion.div>
+        </m.div>
       </div>
 
       <Navigation />

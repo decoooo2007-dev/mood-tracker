@@ -83,19 +83,19 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionTier, SubscriptionPlanMeta> 
     priceEgpAr: "٧٩ ج.م / شهرياً",
     priceUsd: "$4.99 / mo",
     summaryEn:
-      "Flexible monthly upgrade unlocking all 8 themes, custom factor editing, biometric lock, and printable PDF reports.",
+      "Flexible monthly upgrade unlocking all 13 themes, custom factor editing, biometric lock, and printable PDF reports.",
     summaryAr:
-      "ترقية شهرية مرنة تفتح كافة السمات الثماني وتعديل العوامل وقفل البصمة والتقارير.",
+      "ترقية شهرية مرنة تفتح كافة السمات الثلاث عشرة وتعديل العوامل وقفل البصمة والتقارير.",
     featuresEn: [
       "Everything in Free Forever",
-      "All 8 curated Dark & Light color palettes",
+      "All 13 curated atmospheric & scenic Dark/Light themes",
       "Unlimited custom tags & editable Lifts/Drains factors",
       "90-day Mood Heatmap + 3 Deep Weekly AI Reflections/wk",
       "Biometric (FaceID / TouchID) Lock & Printable PDF Reports",
     ],
     featuresAr: [
       "جميع مزايا الباقة المجانية",
-      "فتح كافة لوحات الألوان الثماني للوضعين الداكن والفاتح",
+      "فتح كافة السمات الثلاث عشرة للوضعين الداكن والفاتح",
       "وسوم مخصصة غير محدودة وتعديل عوامل رفع وخفض المزاج",
       "خريطة ٩٠ يوماً الحرارية و٣ تحليلات عميقة أسبوعياً",
       "قفل البصمة الحيوية وتقارير شهرية قابلة للطباعة",
@@ -226,7 +226,7 @@ export function getTierCapabilities(
     return {
       tier,
       paywallActive: false,
-      paletteLimit: 8,
+      paletteLimit: 13,
       customTagsLimit: Number.POSITIVE_INFINITY,
       heatmapMaxDays: 365,
       weeklyDeepReflectionLimit: Number.POSITIVE_INFINITY,
@@ -243,7 +243,7 @@ export function getTierCapabilities(
     return {
       tier,
       paywallActive: true,
-      paletteLimit: 8,
+      paletteLimit: 13,
       customTagsLimit: Number.POSITIVE_INFINITY,
       heatmapMaxDays: 365,
       weeklyDeepReflectionLimit: Number.POSITIVE_INFINITY,
@@ -260,7 +260,7 @@ export function getTierCapabilities(
     return {
       tier,
       paywallActive: true,
-      paletteLimit: 8,
+      paletteLimit: 13,
       customTagsLimit: Number.POSITIVE_INFINITY,
       heatmapMaxDays: 365,
       weeklyDeepReflectionLimit: Number.POSITIVE_INFINITY,
@@ -277,7 +277,7 @@ export function getTierCapabilities(
     return {
       tier,
       paywallActive: true,
-      paletteLimit: 8,
+      paletteLimit: 13,
       customTagsLimit: Number.POSITIVE_INFINITY,
       heatmapMaxDays: 90,
       weeklyDeepReflectionLimit: 3,

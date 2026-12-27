@@ -53,6 +53,7 @@ vi.mock("@/lib/server-leaderboard", async (importOriginal) => {
 import { POST as postFeedback } from "@/app/api/feedback/route";
 import { POST as postEntriesImport } from "@/app/api/entries/import/route";
 import { POST as postEntries } from "@/app/api/entries/route";
+import { GET as getSettings } from "@/app/api/settings/route";
 import { GET as getLeaderboard } from "@/app/api/leaderboard/route";
 
 const TEST_USER_ID = "user-integration-001";
@@ -198,6 +199,130 @@ describe("API Route Integration Tests", () => {
       expect(capturedRows![0].client_entry_id).toBe(expectedHash);
       expect(capturedRows![0].mood).toBe("Happy");
       expect(capturedRows![0].intensity).toBe(75);
+    });
+    it("accepts raw array format, rejects out-of-range sentiment_score, and chunks upserts in 200-row batches", async () => {
+      const badReq = new Request("https://moodflow.app/api/entries/import", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify([
+          { mood: "Happy", intensity: 50, sentiment_score: 2.5 },
+        ]),
+      });
+      const badRes = await postEntriesImport(badReq);
+      expect(badRes.status).toBe(400);
+
+      const upsertSizes: number[] = [];
+      mocks.supabaseFrom.mockReturnValue({
+        upsert: vi.fn((rows: Record<string, unknown>[]) => {
+          upsertSizes.push(rows.length);
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: rows.map((_, idx) => ({ id: `id-${idx}` })),
+              error: null,
+            }),
+          };
+        }),
+      });
+
+      const batch = Array.from({ length: 450 }, (_, i) => ({
+        mood: "Calm",
+        intensity: 50,
+        text: `entry-${i}`,
+        date: "2026-05-01",
+      }));
+
+      const okReq = new Request("https://moodflow.app/api/entries/import", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(batch),
+      });
+      const okRes = await postEntriesImport(okReq);
+      const okBody = await okRes.json();
+
+      expect(okRes.status).toBe(200);
+      expect(okBody.importedCount).toBe(450);
+      expect(upsertSizes).toEqual([200, 200, 50]);
+    });
+
+    it("returns 200 with existing entry on duplicate client_entry_id without overwriting newer PATCH", async () => {
+      const existingRow = {
+        id: "existing-uuid",
+        user_id: TEST_USER_ID,
+        date: "2026-05-01",
+        time: "10:00 AM",
+        mood: "Calm",
+        intensity: 65,
+        text: "Updated later via PATCH",
+        tags: [],
+        sentiment_score: 0.2,
+        sentiment_keywords: [],
+        created_at: "2026-05-01T10:00:00.000Z",
+        updated_at: "2026-05-01T11:00:00.000Z",
+      };
+
+      const upsertMock = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        }),
+      });
+      const selectMock = vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({ data: existingRow, error: null }),
+          }),
+        }),
+      });
+
+      mocks.supabaseFrom.mockReturnValue({
+        upsert: upsertMock,
+        select: selectMock,
+      });
+
+      const req = new Request("https://moodflow.app/api/entries", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_entry_id: "client-retry-uuid-1234",
+          mood: "happy",
+          intensity: 80,
+          text: "Old stale retry text",
+          date: "2026-05-01",
+          time: "10:00 AM",
+        }),
+      });
+
+      const res = await postEntries(req);
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body.data.id).toBe("existing-uuid");
+      expect(body.data.text).toBe("Updated later via PATCH");
+      expect(upsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({ client_entry_id: "client-retry-uuid-1234" }),
+        { onConflict: "user_id,client_entry_id", ignoreDuplicates: true }
+      );
+      expect(mocks.syncUserLeaderboardProfile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("GET /api/settings", () => {
+    it("defaults unset theme to light", async () => {
+      mocks.supabaseFrom.mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          }),
+        }),
+      });
+
+      const req = new Request("https://moodflow.app/api/settings", {
+        method: "GET",
+      });
+      const res = await getSettings(req);
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body.theme).toBe("light");
     });
   });
 

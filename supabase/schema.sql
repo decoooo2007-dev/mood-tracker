@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.mood_entries (
 
 CREATE TABLE IF NOT EXISTS public.user_settings (
   user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
-  theme TEXT NOT NULL DEFAULT 'dark' CHECK (theme IN ('dark', 'light')),
+  theme TEXT NOT NULL DEFAULT 'light' CHECK (theme IN ('dark', 'light')),
   notifications BOOLEAN NOT NULL DEFAULT TRUE,
   reminder_time TEXT NOT NULL DEFAULT '21:00',
   language TEXT NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'ar')),

@@ -42,6 +42,7 @@ import {
   MOOD_AURA_BLOBS,
   type MoodButtonStyle,
 } from "@/lib/theme";
+import { bffFetch } from "@/lib/api-client";
 import GlassBackground from "@/components/ui/GlassBackground";
 import Navigation from "@/components/ui/Navigation";
 import Disclaimer from "@/components/ui/Disclaimer";
@@ -160,6 +161,30 @@ export default function TodayPage() {
   const prevLocaleRef = useRef(locale);
   const [chartFlipKey, setChartFlipKey] = useState(0);
   const [isChartFlipping, setIsChartFlipping] = useState(false);
+
+  // Lazy mount Recharts only when scrolled near viewport (0 CLS)
+  const chartContainerRef = useRef<HTMLDivElement | null>(null);
+  const [shouldRenderWeeklyChart, setShouldRenderWeeklyChart] = useState(false);
+
+  useEffect(() => {
+    const el = chartContainerRef.current;
+    if (!el || shouldRenderWeeklyChart) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldRenderWeeklyChart(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldRenderWeeklyChart(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldRenderWeeklyChart]);
 
   // Custom tags & Deep reflection state
   const [customTags, setCustomTags] = useState<string[]>(() => getCustomTags());
@@ -331,15 +356,19 @@ export default function TodayPage() {
     if (isReflecting) return;
     setIsReflecting(true);
     try {
-      const res = await fetch("/api/ai/reflection", {
+      const { data, error } = await bffFetch<{
+        reflection?: { pattern?: string; rhythm?: string; booster?: string; habit?: string };
+        pattern?: string;
+        rhythm?: string;
+        booster?: string;
+        habit?: string;
+      }>("/api/ai/reflection", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ locale }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        const ref = data.reflection || data.data;
-        if (ref) {
+      if (!error && data) {
+        const ref = data.reflection || data;
+        if (ref.pattern || ref.rhythm || ref.booster || ref.habit) {
           setDeepReflection({
             pattern: String(ref.pattern || ref.rhythm || ""),
             booster: String(ref.booster || ""),
@@ -553,7 +582,7 @@ export default function TodayPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDay("today")}
-                  className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                  className={`px-3 py-1 rounded-full font-semibold transition-colors ${
                     selectedDay === "today" ? "accent-gradient-btn" : "theme-text-secondary"
                   }`}
                 >
@@ -562,7 +591,7 @@ export default function TodayPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedDay("yesterday")}
-                  className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                  className={`px-3 py-1 rounded-full font-semibold transition-colors ${
                     selectedDay === "yesterday" ? "accent-gradient-btn" : "theme-text-secondary"
                   }`}
                 >
@@ -719,7 +748,7 @@ export default function TodayPage() {
                           key={tag}
                           type="button"
                           onClick={() => toggleTag(tag)}
-                          className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                             selectedTags.includes(tag)
                               ? "accent-tag-active"
                               : "recessed-well theme-text-secondary hover:opacity-90"
@@ -733,7 +762,7 @@ export default function TodayPage() {
                         <button
                           type="button"
                           onClick={() => setIsAddingTag(true)}
-                          className="px-3 py-1 rounded-full text-xs font-medium accent-pill flex items-center gap-1 transition-all"
+                          className="px-3 py-1 rounded-full text-xs font-medium accent-pill flex items-center gap-1 transition-opacity"
                         >
                           <Plus className="w-3 h-3" />
                           <span>{t("tag.addCustom")}</span>
@@ -806,14 +835,14 @@ export default function TodayPage() {
                     value={journalText}
                     onChange={(e) => setJournalText(e.target.value)}
                     placeholder={t("entry.journal")}
-                    className="w-full h-24 p-3.5 recessed-well rounded-2xl outline-none resize-none transition-all theme-text-primary placeholder-white/40 text-sm"
+                    className="w-full h-24 p-3.5 recessed-well rounded-2xl outline-none resize-none transition-colors theme-text-primary placeholder:text-[var(--text-tertiary)] text-sm"
                   />
 
                   <m.button
                     type="button"
                     onClick={handleSaveMood}
                     disabled={selectedMood === null || isCreating}
-                    className="mt-3.5 w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 accent-gradient-btn shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-3.5 w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 accent-gradient-btn shadow-lg transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={!isCreating ? { scale: 1.01 } : {}}
                     whileTap={!isCreating ? { scale: 0.99 } : {}}
                   >
@@ -912,7 +941,7 @@ export default function TodayPage() {
               type="button"
               onClick={handleRequestDeepReflection}
               disabled={isReflecting}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 accent-gradient-btn rounded-xl text-xs font-medium shadow transition-all disabled:opacity-50 self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 accent-gradient-btn rounded-xl text-xs font-medium shadow transition-opacity disabled:opacity-50 self-start sm:self-auto"
             >
               {isReflecting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1047,16 +1076,21 @@ export default function TodayPage() {
           </div>
 
           <div
+            ref={chartContainerRef}
             key={chartFlipKey}
             className={isChartFlipping ? "chart-flip-active" : undefined}
             role="img"
             aria-label={weeklyChartSummary}
           >
-            <DynamicWeeklyChart
-              data={weeklyData}
-              isRtl={isRtl}
-              isLight={isLight}
-            />
+            {shouldRenderWeeklyChart ? (
+              <DynamicWeeklyChart
+                data={weeklyData}
+                isRtl={isRtl}
+                isLight={isLight}
+              />
+            ) : (
+              <div className="w-full h-36 rounded-2xl bg-white/5 animate-pulse" />
+            )}
           </div>
           <p className="sr-only tabular-nums">{weeklyChartSummary}</p>
         </m.div>
@@ -1099,11 +1133,17 @@ export default function TodayPage() {
                         <bdi dir="ltr">{entry.intensity}%</bdi>
                       </span>
                     </div>
-                    {entry.text && (
+                    {entry.noteLocked ? (
+                      <p className="theme-text-muted text-xs italic mb-2">
+                        {isRtl
+                          ? "ملاحظة مشفرة ومقفلة — سجل الدخول بكلمة المرور لعرضها."
+                          : "Locked encrypted note — sign in with your password to view."}
+                      </p>
+                    ) : entry.text ? (
                       <p className="theme-text-secondary text-sm leading-relaxed mb-2">
                         {entry.text}
                       </p>
-                    )}
+                    ) : null}
                     {entry.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {entry.tags.map((tag) => (

@@ -27,7 +27,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl accent-gradient-btn font-medium shadow-lg hover:opacity-95 transition-all active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl accent-gradient-btn font-medium shadow-lg hover:opacity-95 transition-opacity active:scale-[0.98]"
         >
           <Home className="w-4 h-4" />
           <span>{t("notFound.returnHome")}</span>

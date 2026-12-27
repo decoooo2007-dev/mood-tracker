@@ -101,9 +101,6 @@ export async function proxy(request: NextRequest) {
   const session = await getSessionFromRequest(request);
 
   if (pathname === "/login") {
-    if (session) {
-      return withCsp(NextResponse.redirect(new URL("/", request.url)), csp);
-    }
     return nextWithNonce();
   }
 
@@ -131,6 +128,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|apple-icon|icons/|manifest.json|sw.js).*)",
+    "/((?!_next/static|_next/image|media/|favicon.ico|apple-icon|icons/|manifest.json|sw.js).*)",
   ],
 };

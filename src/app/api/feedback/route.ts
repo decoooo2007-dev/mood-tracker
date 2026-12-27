@@ -64,7 +64,8 @@ export async function POST(request: Request) {
     const safeMessageHtml = escapeHtml(message);
 
     const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
+    const feedbackEmail = process.env.FEEDBACK_EMAIL?.trim();
+    if (!apiKey || !feedbackEmail) {
       return NextResponse.json(
         { error: "Email service is not configured on the server.", code: "SERVICE_UNAVAILABLE" },
         { status: 503, headers: { "Cache-Control": "no-store" } }
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
     const resend = new Resend(apiKey);
     const { data, error } = await resend.emails.send({
       from: "MoodFlow Feedback <onboarding@resend.dev>",
-      to: [process.env.FEEDBACK_EMAIL || "abdo77samy@gmail.com"],
+      to: [feedbackEmail],
       subject: `MoodFlow Feedback: ${categoryLabel} (${rating}/5 stars)`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; border-radius: 16px;">

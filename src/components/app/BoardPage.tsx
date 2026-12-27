@@ -287,7 +287,7 @@ export default function BoardPage() {
             <button
               type="button"
               onClick={() => setActiveTab("improved")}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition-colors ${
                 activeTab === "improved"
                   ? "accent-gradient-btn shadow"
                   : "theme-text-secondary"
@@ -299,7 +299,7 @@ export default function BoardPage() {
             <button
               type="button"
               onClick={() => setActiveTab("entries")}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition-colors ${
                 activeTab === "entries"
                   ? "accent-gradient-btn shadow"
                   : "theme-text-secondary"

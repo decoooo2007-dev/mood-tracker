@@ -54,6 +54,13 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 }
 
 export function extractTokenFromRequest(request: Request): string | null {
+  const authHeader = request.headers.get("authorization");
+  if (authHeader && /^bearer(?:\s|$)/i.test(authHeader.trim())) {
+    const token = authHeader.trim().slice(6).trim();
+    // Never fall back to cookie when an Authorization: Bearer header is supplied
+    return token || null;
+  }
+
   const cookieHeader = request.headers.get("cookie");
   if (cookieHeader) {
     const pairs = cookieHeader.split(";");
@@ -71,12 +78,6 @@ export function extractTokenFromRequest(request: Request): string | null {
         }
       }
     }
-  }
-
-  const authHeader = request.headers.get("authorization");
-  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
-    const token = authHeader.slice(7).trim();
-    if (token) return token;
   }
 
   return null;

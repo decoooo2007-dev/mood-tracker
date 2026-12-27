@@ -37,6 +37,9 @@ import {
   removeAppLock,
   registerBiometricCredential,
 } from "@/lib/app-lock";
+import { useQueryClient } from "@tanstack/react-query";
+import { bffFetch } from "@/lib/api-client";
+import { getScenicSceneByPaletteId } from "@/lib/scenic-scenes";
 import { saveCustomTag } from "@/lib/moods";
 import {
   PALETTES,
@@ -48,9 +51,8 @@ import type { MoodType } from "@/types/mood";
 
 export default function SettingsPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const {
-    entries,
-    createEntry,
     settings,
     updateSettings,
     changeTheme,
@@ -168,64 +170,76 @@ export default function SettingsPage() {
 
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed) || parsed.length === 0) {
+      const parsed = JSON.parse(text) as unknown;
+      const rawEntries = Array.isArray(parsed)
+        ? parsed
+        : parsed &&
+          typeof parsed === "object" &&
+          Array.isArray((parsed as { entries?: unknown }).entries)
+        ? (parsed as { entries: unknown[] }).entries
+        : null;
+
+      if (!rawEntries || rawEntries.length === 0) {
         setImportNotice({ type: "error", text: t("settings.importError") });
         return;
       }
 
       const validMoods = new Set(["Happy", "Calm", "Sad", "Frustrated", "Tired"]);
-      let importedCount = 0;
-      for (const item of parsed) {
-        if (!item || typeof item !== "object") continue;
-        const rawMood = String(item.mood || "Calm");
-        const mood = (validMoods.has(rawMood) ? rawMood : "Calm") as MoodType;
-        const intensity =
-          typeof item.intensity === "number"
-            ? Math.max(1, Math.min(100, Math.round(item.intensity)))
-            : 50;
-        const entryText = typeof item.text === "string" ? item.text : "";
-        const tags = Array.isArray(item.tags)
-          ? item.tags.filter((tg: unknown): tg is string => typeof tg === "string")
-          : [];
-        const date =
-          typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
-            ? item.date
-            : "";
-        const time = typeof item.time === "string" ? item.time : "";
-
-        for (const tg of tags) {
-          saveCustomTag(tg);
-        }
-
-        const exists = entries.some(
-          (existing) =>
-            existing.date === date &&
-            existing.time === time &&
-            existing.mood === mood
-        );
-
-        if (!exists) {
-          try {
-            await createEntry({
-              mood,
-              intensity,
-              text: entryText,
-              tags,
-              date: date || undefined,
-              time: time || undefined,
-            });
-            importedCount++;
-          } catch {
-            // Continue with other entries
+      const normalized = rawEntries
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+        .map((item) => {
+          const rawMood = String(item.mood || "Calm");
+          const mood = (validMoods.has(rawMood) ? rawMood : "Calm") as MoodType;
+          const intensity =
+            typeof item.intensity === "number"
+              ? Math.max(1, Math.min(100, Math.round(item.intensity)))
+              : 50;
+          const entryText = typeof item.text === "string" ? item.text : "";
+          const tags = Array.isArray(item.tags)
+            ? item.tags.filter((tg): tg is string => typeof tg === "string")
+            : [];
+          for (const tg of tags) {
+            saveCustomTag(tg);
           }
-        }
-      }
+          const date =
+            typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+              ? item.date
+              : undefined;
+          const time = typeof item.time === "string" ? item.time : "";
+          const client_entry_id =
+            typeof item.client_entry_id === "string" &&
+            item.client_entry_id.trim().length >= 8
+              ? item.client_entry_id.trim().slice(0, 128)
+              : undefined;
+          return {
+            mood,
+            intensity,
+            text: entryText,
+            tags,
+            ...(date ? { date } : {}),
+            time,
+            ...(client_entry_id ? { client_entry_id } : {}),
+          };
+        });
 
-      setImportNotice({
-        type: "success",
-        text: `${t("settings.importSuccess")} (${importedCount})`,
+      const { data, error } = await bffFetch<{
+        importedCount?: number;
+        skippedCount?: number;
+      }>("/api/entries/import", {
+        method: "POST",
+        body: JSON.stringify({ entries: normalized }),
       });
+
+      if (error || !data) {
+        setImportNotice({ type: "error", text: t("settings.importError") });
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ["mood-entries"] });
+        const count = Number(data.importedCount ?? 0);
+        setImportNotice({
+          type: "success",
+          text: `${t("settings.importSuccess")} (${count})`,
+        });
+      }
       setTimeout(() => setImportNotice(null), 5000);
     } catch {
       setImportNotice({ type: "error", text: t("settings.importError") });
@@ -307,8 +321,10 @@ export default function SettingsPage() {
         return;
       }
       const data = await res.json().catch(() => null);
-      if (res.status === 401 || data?.code === "INVALID_CREDENTIALS") {
+      if (data?.code === "INVALID_CREDENTIALS") {
         setDeleteAccountError(t("settings.deleteAccountInvalidPassword"));
+      } else if (res.status === 401) {
+        setDeleteAccountError(t("error.signInFailed"));
       } else {
         setDeleteAccountError(t("settings.deleteAccountError"));
       }
@@ -488,7 +504,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleThemeSwitch("dark")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     currentSettings.theme === "dark"
                       ? "accent-gradient-btn shadow-sm"
                       : "recessed-well theme-text-secondary"
@@ -499,7 +515,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleThemeSwitch("light")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     currentSettings.theme === "light"
                       ? "accent-gradient-btn shadow-sm"
                       : "recessed-well theme-text-secondary"
@@ -527,6 +543,7 @@ export default function SettingsPage() {
                 {PALETTES.map((pal) => {
                   const active = pal.id === paletteId;
                   const isDefault = pal.id === DEFAULT_PALETTE_ID;
+                  const scenic = getScenicSceneByPaletteId(pal.id);
                   return (
                     <button
                       key={pal.id}
@@ -535,17 +552,30 @@ export default function SettingsPage() {
                         setPaletteId(pal.id);
                         setStoredPaletteId(pal.id);
                       }}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-start transition-all ${
+                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-start transition-colors ${
                         active
                           ? "accent-pill ring-1 ring-[var(--accent-solid)] font-semibold"
                           : "recessed-well theme-text-secondary hover:opacity-95"
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-4 h-4 rounded-full shrink-0 border border-white/50 shadow-sm"
-                          style={{ background: pal.swatch }}
-                        />
+                        {scenic ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={scenic.posterUrl}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            width={48}
+                            height={28}
+                            className="w-12 h-7 rounded-lg object-cover shrink-0 border border-white/40 shadow-sm"
+                          />
+                        ) : (
+                          <span
+                            className="w-4 h-4 rounded-full shrink-0 border border-white/50 shadow-sm"
+                            style={{ background: pal.swatch }}
+                          />
+                        )}
                         <span className="text-xs truncate">
                           {isRtl ? pal.nameAr : pal.nameEn}
                         </span>
@@ -602,7 +632,7 @@ export default function SettingsPage() {
                 className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
                   currentSettings.notifications ? "accent-gradient-btn" : "bg-white/20"
                 }`}
-                aria-label="Toggle reminder"
+                aria-label={t("settings.dailyReminder")}
               >
                 <m.div
                   className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow"
@@ -663,7 +693,7 @@ export default function SettingsPage() {
                 className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
                   appLockEnabled ? "accent-gradient-btn" : "bg-white/20"
                 }`}
-                aria-label="Toggle App Lock"
+                aria-label={t("lock.enableAppLock")}
               >
                 <m.div
                   className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow"

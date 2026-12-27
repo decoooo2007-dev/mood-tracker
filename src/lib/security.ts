@@ -1,4 +1,8 @@
 export const CSRF_EXEMPT_PATHS = new Set(["/api/keep-alive"]);
+export const BODYLESS_MUTATING_PATHS = new Set([
+  "/api/auth/signout",
+  "/api/auth/revoke-sessions",
+]);
 export const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
 export function generateCspNonce(): string {
@@ -16,6 +20,8 @@ export function buildCspHeader(
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https:",
+    "media-src 'self'",
+    "object-src 'none'",
     "font-src 'self' data: https://fonts.gstatic.com",
     "worker-src 'self' blob:",
     "connect-src 'self' https://*.supabase.co",
@@ -82,12 +88,15 @@ export function isCsrfAllowed(request: Request): CsrfCheckResult {
     }
   }
 
+  const contentType = (request.headers.get("content-type") || "")
+    .trim()
+    .toLowerCase();
+  const isBodylessAllowlisted = BODYLESS_MUTATING_PATHS.has(pathname);
   const contentLengthRaw = request.headers.get("content-length");
   const contentLength = contentLengthRaw ? Number(contentLengthRaw) : 0;
-  if (Number.isFinite(contentLength) && contentLength > 0) {
-    const contentType = (request.headers.get("content-type") || "")
-      .trim()
-      .toLowerCase();
+  const hasBody = Number.isFinite(contentLength) && contentLength > 0;
+
+  if (!isBodylessAllowlisted || hasBody) {
     if (!contentType.startsWith("application/json")) {
       return { allowed: false, reason: "Invalid Content-Type header" };
     }

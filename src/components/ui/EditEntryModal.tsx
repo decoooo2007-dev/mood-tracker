@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Loader2, Plus } from "lucide-react";
+import { m, AnimatePresence } from "framer-motion";
+import { X, Loader2, Plus, Lock } from "lucide-react";
 import { MoodEntry, MoodType } from "@/types/mood";
 import { moodOptions, commonTags, getCustomTags, saveCustomTag } from "@/lib/moods";
 import { getStoredAppearance, MOOD_AURA_BLOBS, type MoodButtonStyle } from "@/lib/theme";
@@ -109,7 +109,7 @@ export default function EditEntryModal({
     onSave({
       mood: moodLabel,
       intensity: Math.max(1, Math.min(100, Math.round(intensity))),
-      text: text.trim(),
+      ...(entry?.noteLocked ? {} : { text: text.trim() }),
       tags: selectedTags,
     });
   };
@@ -128,7 +128,7 @@ export default function EditEntryModal({
       {isOpen && (
         <>
           {/* Backdrop */}
-          <motion.div
+          <m.div
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -141,8 +141,9 @@ export default function EditEntryModal({
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="edit-entry-modal-title"
           >
-            <motion.div
+            <m.div
               className="w-full max-w-md glass-modal rounded-3xl border border-white/20 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
@@ -152,14 +153,14 @@ export default function EditEntryModal({
             >
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b border-white/10">
-                <h2 className="text-base font-semibold theme-text-primary">
+                <h2 id="edit-entry-modal-title" className="text-base font-semibold theme-text-primary">
                   {t("history.editEntry")}
                 </h2>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-colors theme-text-secondary"
-                  aria-label="Close"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white/10 rounded-xl transition-colors theme-text-secondary"
+                  aria-label={t("report.close")}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -212,8 +213,8 @@ export default function EditEntryModal({
                     <span className="text-xs theme-text-secondary font-medium">
                       {t("entry.intensity")}
                     </span>
-                    <span className="text-xs theme-text-primary font-bold font-mono recessed-well px-2.5 py-0.5 rounded-full">
-                      {intensity}%
+                    <span className="text-xs theme-text-primary font-bold font-mono recessed-well px-2.5 py-0.5 rounded-full tabular-nums">
+                      <bdi dir="ltr">{intensity}%</bdi>
                     </span>
                   </div>
                   <div className="relative h-6 rounded-full recessed-well p-1 overflow-hidden flex items-center">
@@ -253,7 +254,7 @@ export default function EditEntryModal({
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                           selectedTags.includes(tag)
                             ? "accent-tag-active"
                             : "recessed-well theme-text-secondary hover:opacity-90"
@@ -268,7 +269,7 @@ export default function EditEntryModal({
                       <button
                         type="button"
                         onClick={() => setIsAddingTag(true)}
-                        className="px-2.5 py-1 rounded-full text-xs font-medium accent-pill flex items-center gap-1 transition-all"
+                        className="px-2.5 py-1 rounded-full text-xs font-medium accent-pill flex items-center gap-1 transition-opacity"
                       >
                         <Plus className="w-3 h-3" />
                         <span>{t("tag.addCustom")}</span>
@@ -311,18 +312,29 @@ export default function EditEntryModal({
                   </div>
                 </div>
 
-                {/* Text (Optional) */}
+                {/* Text (Optional, protected if locked) */}
                 <div>
                   <label className="block text-xs theme-text-secondary font-medium mb-2">
                     {t("entry.journal")}
                   </label>
-                  <textarea
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    placeholder={t("entry.journal")}
-                    className="w-full h-24 p-3 rounded-2xl recessed-well theme-text-primary placeholder-white/40 outline-none resize-none text-sm"
-                    dir={isRtl ? "rtl" : "ltr"}
-                  />
+                  {entry.noteLocked ? (
+                    <div className="p-3.5 rounded-2xl recessed-well flex items-center gap-2.5 text-xs theme-text-secondary">
+                      <Lock className="w-4 h-4 shrink-0" style={{ color: "var(--accent-solid)" }} />
+                      <span>
+                        {isRtl
+                          ? "هذه الملاحظة مشفرة ومقفلة. سجل الدخول بكلمة المرور لعرضها أو تعديلها دون فقدان محتواها."
+                          : "Locked — sign in with your password to view or edit this encrypted note."}
+                      </span>
+                    </div>
+                  ) : (
+                    <textarea
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder={t("entry.journal")}
+                      className="w-full h-24 p-3 rounded-2xl recessed-well theme-text-primary placeholder:text-[var(--text-tertiary)] outline-none resize-none text-sm"
+                      dir={isRtl ? "rtl" : "ltr"}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -331,7 +343,7 @@ export default function EditEntryModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-2.5 rounded-xl recessed-well theme-text-primary font-medium hover:opacity-90 transition-all text-sm"
+                  className="flex-1 py-2.5 min-h-[44px] rounded-xl recessed-well theme-text-primary font-medium hover:opacity-90 transition-opacity text-sm"
                 >
                   {t("settings.cancel")}
                 </button>
@@ -339,7 +351,7 @@ export default function EditEntryModal({
                   type="button"
                   onClick={handleSave}
                   disabled={selectedMood === null || isSaving}
-                  className="flex-1 py-2.5 rounded-xl font-medium flex items-center justify-center gap-2 accent-gradient-btn transition-all text-sm disabled:opacity-50"
+                  className="flex-1 py-2.5 min-h-[44px] rounded-xl font-medium flex items-center justify-center gap-2 accent-gradient-btn transition-opacity text-sm disabled:opacity-50"
                 >
                   {isSaving ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -348,7 +360,7 @@ export default function EditEntryModal({
                   )}
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           </div>
         </>
       )}

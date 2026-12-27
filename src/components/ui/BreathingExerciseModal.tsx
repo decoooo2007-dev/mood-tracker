@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { X, Wind, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/lib/providers";
 
@@ -66,29 +66,30 @@ export default function BreathingExerciseModal({
   }, []);
 
   const toggleChime = useCallback(() => {
-    setChimeEnabled((prev) => {
-      const next = !prev;
-      if (next) {
-        try {
-          const AudioCtx =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext?: typeof AudioContext })
-              .webkitAudioContext;
-          if (!AudioCtx) return false;
-          if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
-            audioCtxRef.current = new AudioCtx();
-          }
-          skipNextChimeRef.current = true;
-          playGentleBell(phase);
-          return true;
-        } catch {
-          return false;
-        }
-      }
+    if (chimeEnabled) {
+      setChimeEnabled(false);
       closeAudioContext();
-      return false;
-    });
-  }, [closeAudioContext, phase, playGentleBell]);
+      return;
+    }
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) {
+        setChimeEnabled(false);
+        return;
+      }
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      skipNextChimeRef.current = true;
+      playGentleBell(phase);
+      setChimeEnabled(true);
+    } catch {
+      setChimeEnabled(false);
+    }
+  }, [chimeEnabled, closeAudioContext, phase, playGentleBell]);
 
   // Clean up AudioContext on modal close or unmount
   useEffect(() => {
@@ -198,7 +199,7 @@ export default function BreathingExerciseModal({
         dir={isRtl ? "rtl" : "ltr"}
       >
         {/* Backdrop */}
-        <motion.div
+        <m.div
           className="fixed inset-0 bg-black/80 backdrop-blur-md"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -207,7 +208,7 @@ export default function BreathingExerciseModal({
         />
 
         {/* Modal Window */}
-        <motion.div
+        <m.div
           className="relative w-full max-w-md glass-modal rounded-3xl border border-white/20 p-6 shadow-2xl overflow-hidden flex flex-col items-center text-center"
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -217,14 +218,14 @@ export default function BreathingExerciseModal({
           {/* Header */}
           <div className="w-full flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400">
+              <div className="w-9 h-9 rounded-xl accent-pill flex items-center justify-center">
                 <Wind className="w-5 h-5" />
               </div>
               <div className="text-start">
-                <h2 id="breathing-modal-title" className="text-white font-semibold text-base">
+                <h2 id="breathing-modal-title" className="theme-text-primary font-semibold text-base">
                   {t("breathing.title")}
                 </h2>
-                <p className="text-white/60 text-xs">
+                <p className="theme-text-secondary text-xs">
                   {t("breathing.subtitle")}
                 </p>
               </div>
@@ -243,7 +244,7 @@ export default function BreathingExerciseModal({
                     ? "تشغيل جرس التنفس الهادئ"
                     : "Enable gentle breath bell"
                 }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium transition-colors btn-press ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-full text-[11px] font-medium transition-colors btn-press ${
                   chimeEnabled
                     ? "accent-pill"
                     : "recessed-well theme-text-secondary hover:opacity-90"
@@ -267,8 +268,8 @@ export default function BreathingExerciseModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 hover:bg-white/10 rounded-full text-white/60 hover:text-white transition-colors btn-press"
-                aria-label="Close"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:opacity-90 rounded-full theme-text-secondary transition-opacity btn-press"
+                aria-label={t("report.close")}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -278,7 +279,7 @@ export default function BreathingExerciseModal({
           {/* Animated Circle Container */}
           <div className="relative my-8 flex items-center justify-center w-64 h-64">
             {/* Outer halo */}
-            <motion.div
+            <m.div
               className={`absolute inset-0 rounded-full border-2 ${current.border} opacity-50`}
               animate={{
                 scale: current.scale * 1.1,
@@ -291,7 +292,7 @@ export default function BreathingExerciseModal({
             />
 
             {/* Main pulsing circle */}
-            <motion.div
+            <m.div
               className={`w-48 h-48 rounded-full border-4 ${current.border} shadow-2xl flex flex-col items-center justify-center relative overflow-hidden`}
               style={{ background: current.bg }}
               animate={{
@@ -302,26 +303,26 @@ export default function BreathingExerciseModal({
                 ease: "easeInOut",
               }}
             >
-              <span className="text-4xl font-bold theme-text-primary tracking-wider mb-1 font-mono">
+              <span className="text-4xl font-bold theme-text-primary tracking-wider mb-1 font-mono tabular-nums">
                 {countdown}
               </span>
-              <span className={`text-xs font-semibold uppercase tracking-widest theme-text-secondary`}>
+              <span className="text-xs font-semibold uppercase tracking-widest theme-text-secondary">
                 {current.label}
               </span>
-            </motion.div>
+            </m.div>
           </div>
 
           {/* Cycle Counter & Encouragement */}
-          <div className="w-full bg-white/5 rounded-2xl p-3 border border-white/10 flex items-center justify-between text-xs text-white/70">
+          <div className="w-full recessed-well rounded-2xl p-3 flex items-center justify-between text-xs theme-text-secondary">
             <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--accent-solid)" }} />
               {isRtl ? `الدورة ${cycle}` : `Cycle ${cycle}`}
             </span>
             <span>
               {isRtl ? "استرخِ ودع التوتر يتلاشى" : "Relax and let tension melt"}
             </span>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </AnimatePresence>
   );

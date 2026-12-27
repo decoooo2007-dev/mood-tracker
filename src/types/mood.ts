@@ -7,6 +7,7 @@ export interface MoodEntry {
   mood: MoodType;
   intensity: number;
   text: string;
+  noteLocked?: boolean;
   tags: string[];
   sentiment?: {
     score: number;

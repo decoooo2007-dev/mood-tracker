@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { validateSessionTokenVersion } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/server-supabase";
@@ -13,6 +14,12 @@ import { EMOTION_DIMENSIONS } from "@/lib/lexicon";
 import type { MoodType } from "@/types/mood";
 
 export const dynamic = "force-dynamic";
+
+const GeminiReflectionSchema = z.object({
+  rhythm: z.string().trim().min(1).max(600),
+  booster: z.string().trim().min(1).max(600),
+  habit: z.string().trim().min(1).max(600),
+});
 
 interface ReflectionResponse {
   rhythm: string;
@@ -60,8 +67,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const rawBody = await request.json().catch(() => ({}));
-  const locale = rawBody.locale === "ar" ? "ar" : "en";
+  const rawBody = await request.json().catch(() => null);
+  const locale =
+    rawBody && typeof rawBody === "object" && (rawBody as { locale?: unknown }).locale === "ar"
+      ? "ar"
+      : "en";
 
   // Fetch recent entries from past 7 days including sentiment & time columns
   const weekAgo = new Date();
@@ -172,15 +182,12 @@ export async function POST(request: Request) {
 
       const userSummary = enrichedEntries
         .map((e) => {
-          const safeKeywords = (e.sentiment_keywords || [])
-            .map((kw) => sanitizePromptText(String(kw)))
-            .join(", ");
           const safeTags = (e.tags || [])
             .map((tag) => sanitizePromptText(String(tag)))
             .join(", ");
           const safeDate = sanitizePromptText(String(e.date));
           const safeTime = sanitizePromptText(String(e.time || "N/A"));
-          return `Date: ${safeDate}, Time: ${safeTime}, Mood: ${e.mood}, Intensity: ${e.intensity}%, WellnessIndex: ${e.composite.wellnessIndex}/100, DominantTrait: ${e.composite.dominantDimension}, SentimentScore: ${e.sentiment_score}, Keywords: ${safeKeywords}, Tags: ${safeTags}`;
+          return `Date: ${safeDate}, Time: ${safeTime}, Mood: ${e.mood}, Intensity: ${e.intensity}%, WellnessIndex: ${e.composite.wellnessIndex}/100, DominantTrait: ${e.composite.dominantDimension}, SentimentScore: ${e.sentiment_score}, Tags: ${safeTags}`;
         })
         .join("\n");
 
@@ -196,6 +203,7 @@ export async function POST(request: Request) {
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         {
           method: "POST",
+          signal: AbortSignal.timeout(12_000),
           headers: {
             "Content-Type": "application/json",
             "x-goog-api-key": geminiKey,
@@ -235,11 +243,11 @@ Format must be pure JSON with rhythm, booster, habit fields.`,
         const geminiJson = await geminiRes.json();
         const rawText =
           geminiJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-        const parsed = JSON.parse(rawText);
-        if (parsed.rhythm && parsed.booster && parsed.habit) {
-          const rText = String(parsed.rhythm);
-          const bText = String(parsed.booster);
-          const hText = String(parsed.habit);
+        const validated = GeminiReflectionSchema.safeParse(JSON.parse(rawText));
+        if (validated.success) {
+          const rText = validated.data.rhythm;
+          const bText = validated.data.booster;
+          const hText = validated.data.habit;
           // Enforce BiDi purity if locale is Arabic
           if (
             locale !== "ar" ||

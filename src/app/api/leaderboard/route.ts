@@ -55,13 +55,30 @@ export async function GET(request: Request) {
     );
   }
 
-  const myMetrics = await computeUserLeaderboardMetrics(session.userId);
-
   const { data: myProfile, error: myProfileError } = await supabaseAdmin
     .from("leaderboard_profiles")
-    .select("anonymous_alias, is_opted_in")
+    .select(
+      "anonymous_alias, is_opted_in, consistency_entries, active_days, current_streak, baseline_wellness, recent_wellness, improvement_delta, qualified_for_growth"
+    )
     .eq("user_id", session.userId)
     .maybeSingle();
+
+  const hasCachedMetrics =
+    myProfile &&
+    typeof myProfile.consistency_entries === "number" &&
+    typeof myProfile.active_days === "number";
+
+  const myMetrics = hasCachedMetrics
+    ? {
+        consistencyEntries: Number(myProfile.consistency_entries ?? 0),
+        activeDays: Number(myProfile.active_days ?? 0),
+        currentStreak: Number(myProfile.current_streak ?? 0),
+        baselineWellness: Number(myProfile.baseline_wellness ?? 50),
+        recentWellness: Number(myProfile.recent_wellness ?? 50),
+        improvementDelta: Number(myProfile.improvement_delta ?? 0),
+        qualifiedForGrowth: Boolean(myProfile.qualified_for_growth),
+      }
+    : await computeUserLeaderboardMetrics(session.userId);
 
   if (isMissingLeaderboardTableError(myProfileError)) {
     return NextResponse.json(

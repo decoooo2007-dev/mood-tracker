@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Trophy, Flame, Zap, Heart, Sparkles, Lock } from "lucide-react";
 import { useLanguage } from "@/lib/providers";
 
@@ -97,8 +97,10 @@ export default function AchievementBadges({
             </p>
           </div>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 recessed-well rounded-full theme-text-primary">
-          {badges.filter((b) => b.unlocked).length} / {badges.length}
+        <span className="text-xs font-semibold px-2.5 py-1 recessed-well rounded-full theme-text-primary tabular-nums">
+          <bdi dir="ltr">
+            {badges.filter((b) => b.unlocked).length} / {badges.length}
+          </bdi>
         </span>
       </div>
 
@@ -109,14 +111,14 @@ export default function AchievementBadges({
           const isSelected = selectedBadge === badge.id;
 
           return (
-            <motion.button
+            <m.button
               key={badge.id}
               type="button"
               onClick={() => {
                 setSelectedBadge(isSelected ? null : badge.id);
                 if (badge.unlocked) triggerCelebration();
               }}
-              className={`relative p-3.5 rounded-2xl flex flex-col items-center text-center transition-all recessed-well ${
+              className={`relative p-3.5 rounded-2xl flex flex-col items-center text-center transition-transform recessed-well ${
                 badge.unlocked ? "hover:opacity-95" : "opacity-50"
               } ${isSelected ? "ring-2 ring-[var(--accent-solid)] scale-105" : ""}`}
               whileHover={{ scale: badge.unlocked ? 1.05 : 1 }}
@@ -124,7 +126,7 @@ export default function AchievementBadges({
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              aria-label={`${badge.label}: ${badge.unlocked ? "Unlocked" : "Locked"}`}
+              aria-label={`${badge.label}: ${badge.unlocked ? (isRtl ? "مكتسبة" : "Unlocked") : (isRtl ? "مقفلة" : "Locked")}`}
             >
               <div
                 className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 shadow-lg ${
@@ -144,24 +146,24 @@ export default function AchievementBadges({
               </span>
 
               {!badge.unlocked && (
-                <div className="absolute top-2 right-2 theme-text-muted">
+                <div className="absolute top-2 end-2 theme-text-muted">
                   <Lock className="w-3 h-3" />
                 </div>
               )}
-            </motion.button>
+            </m.button>
           );
         })}
       </div>
 
       {/* Selected Badge Detail */}
       {selectedBadge && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
           className="mt-4 p-3 recessed-well rounded-xl text-xs theme-text-secondary text-center"
         >
           {badges.find((b) => b.id === selectedBadge)?.desc}
-        </motion.div>
+        </m.div>
       )}
     </div>
   );

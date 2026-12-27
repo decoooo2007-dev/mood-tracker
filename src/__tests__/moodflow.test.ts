@@ -658,6 +658,7 @@ describe("Security Hardening: CSRF Origin & Middleware Protection", () => {
       headers: {
         host: "moodflow.example.com",
         origin: "https://moodflow.example.com",
+        "content-type": "application/json",
       },
     });
     const aiRes = await proxy(unauthAiReq);
@@ -928,13 +929,21 @@ describe("Track 2: Scenic Default Palette & BiDi Purity", () => {
     const { DEFAULT_PALETTE_ID, PALETTES, getPaletteById } = await import("@/lib/theme");
 
     expect(DEFAULT_PALETTE_ID).toBe(10);
-    expect(PALETTES).toHaveLength(11);
-    expect(PALETTES.slice(0, 3).map((p) => p.id)).toEqual([10, 9, 11]);
-    expect(PALETTES.slice(3).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
+    expect(PALETTES).toHaveLength(13);
+    expect(PALETTES.slice(0, 5).map((p) => p.id)).toEqual([10, 12, 13, 9, 11]);
+    expect(PALETTES.slice(5).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
 
     expect(getPaletteById(10).nameEn).toBe("Mashrabiya Arcade & Fountain");
     expect(getPaletteById(10).isScenicCanvas).toBe(true);
     expect(getPaletteById(10).scenicKey).toBe("mashrabiya-arcade");
+
+    expect(getPaletteById(12).nameEn).toBe("Nile Canal & Palms");
+    expect(getPaletteById(12).isScenicCanvas).toBe(true);
+    expect(getPaletteById(12).scenicKey).toBe("nile-canal");
+
+    expect(getPaletteById(13).nameEn).toBe("Olive Terrace & Water");
+    expect(getPaletteById(13).isScenicCanvas).toBe(true);
+    expect(getPaletteById(13).scenicKey).toBe("olive-terrace");
 
     expect(getPaletteById(9).nameEn).toBe("Sunlit Terrace");
     expect(getPaletteById(9).isScenicCanvas).toBe(true);
@@ -1146,7 +1155,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(hasTierAccess("free", "lifetime", false)).toBe(true);
     const freePrePaywall = getTierCapabilities("free", false);
     expect(freePrePaywall.paywallActive).toBe(false);
-    expect(freePrePaywall.paletteLimit).toBe(8);
+    expect(freePrePaywall.paletteLimit).toBe(13);
     expect(freePrePaywall.heatmapMaxDays).toBe(365);
     expect(freePrePaywall.futureModulesIncluded).toBe(true);
     expect(freePrePaywall.founderBoardFlair).toBe(false);
@@ -1171,7 +1180,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(freeCaps.streakShieldsPerMonth).toBe(0);
 
     const monthlyCaps = getTierCapabilities("monthly", true);
-    expect(monthlyCaps.paletteLimit).toBe(8);
+    expect(monthlyCaps.paletteLimit).toBe(13);
     expect(monthlyCaps.customTagsLimit).toBe(Number.POSITIVE_INFINITY);
     expect(monthlyCaps.heatmapMaxDays).toBe(90);
     expect(monthlyCaps.weeklyDeepReflectionLimit).toBe(3);

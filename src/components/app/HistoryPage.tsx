@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { m, AnimatePresence } from "framer-motion";
 import { useSyncStore } from "@/hooks/useSyncStore";
@@ -137,8 +137,30 @@ export default function HistoryPage() {
   const [editingEntry, setEditingEntry] = useState<string | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const pieContainerRef = useRef<HTMLDivElement | null>(null);
+  const [shouldRenderPieChart, setShouldRenderPieChart] = useState(false);
   const ENTRIES_PER_PAGE = 10;
   const [visibleCount, setVisibleCount] = useState(ENTRIES_PER_PAGE);
+
+  useEffect(() => {
+    const el = pieContainerRef.current;
+    if (!el || shouldRenderPieChart) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldRenderPieChart(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldRenderPieChart(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldRenderPieChart]);
 
   useEffect(() => {
     setVisibleCount(ENTRIES_PER_PAGE);
@@ -318,7 +340,7 @@ export default function HistoryPage() {
             <button
               type="button"
               onClick={() => setFactorPrefs(togglePinFactor(item.key))}
-              className={`p-1 rounded-md transition-colors ${
+              className={`min-w-[32px] min-h-[32px] p-1.5 flex items-center justify-center rounded-md transition-colors ${
                 item.isPinned
                   ? "accent-pill"
                   : "bg-white/5 theme-text-muted hover:opacity-100"
@@ -326,7 +348,7 @@ export default function HistoryPage() {
               title={isRtl ? "تثبيت" : "Pin"}
               aria-label={isRtl ? "تثبيت" : "Pin factor"}
             >
-              <Pin className="w-3 h-3" />
+              <Pin className="w-3.5 h-3.5" />
             </button>
 
             <button
@@ -335,21 +357,21 @@ export default function HistoryPage() {
                 setRenamingKey(item.key);
                 setRenameDraft(item.label);
               }}
-              className="p-1 rounded-md bg-white/5 theme-text-muted hover:opacity-100 transition-colors"
+              className="min-w-[32px] min-h-[32px] p-1.5 flex items-center justify-center rounded-md bg-white/5 theme-text-muted hover:opacity-100 transition-colors"
               title={isRtl ? "تعديل الاسم" : "Rename"}
               aria-label={isRtl ? "تعديل الاسم" : "Rename factor"}
             >
-              <Pencil className="w-3 h-3" />
+              <Pencil className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setFactorPrefs(toggleHideFactor(item.key))}
-              className="p-1 rounded-md bg-white/5 theme-text-muted hover:opacity-100 transition-colors"
+              className="min-w-[32px] min-h-[32px] p-1.5 flex items-center justify-center rounded-md bg-white/5 theme-text-muted hover:opacity-100 transition-colors"
               title={isRtl ? "إخفاء" : "Hide"}
               aria-label={isRtl ? "إخفاء" : "Hide factor"}
             >
-              <EyeOff className="w-3 h-3" />
+              <EyeOff className="w-3.5 h-3.5" />
             </button>
 
             {item.isCustom && (
@@ -358,11 +380,11 @@ export default function HistoryPage() {
                 onClick={() =>
                   setFactorPrefs(removeCustomFactor(item.customId || item.key))
                 }
-                className="p-1 rounded-md bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition-colors"
+                className="min-w-[32px] min-h-[32px] p-1.5 flex items-center justify-center rounded-md bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition-colors"
                 title={t("history.delete")}
                 aria-label={t("history.delete")}
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -370,7 +392,7 @@ export default function HistoryPage() {
 
         <div className="h-2 rounded-full bg-white/10 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-300 ${
+            className={`h-full rounded-full transition-transform duration-300 ${
               isPositive ? "bg-emerald-400" : "bg-rose-400"
             }`}
             style={{ width: `${absDelta}%` }}
@@ -733,11 +755,15 @@ export default function HistoryPage() {
               <Calendar className="w-4 h-4" style={{ color: "var(--accent-solid)" }} />
               <span>{t("history.moodDistribution")}</span>
             </h2>
-            <div role="img" aria-label={moodDistributionSummary}>
-              <DynamicMoodPieChart
-                data={moodDistributionData}
-                isLight={isLight}
-              />
+            <div ref={pieContainerRef} role="img" aria-label={moodDistributionSummary}>
+              {shouldRenderPieChart ? (
+                <DynamicMoodPieChart
+                  data={moodDistributionData}
+                  isLight={isLight}
+                />
+              ) : (
+                <div className="h-44 w-full rounded-2xl bg-white/5 animate-pulse" />
+              )}
             </div>
             <p className="sr-only tabular-nums">{moodDistributionSummary}</p>
             <div className="flex flex-wrap justify-center gap-3 mt-1">
@@ -783,12 +809,12 @@ export default function HistoryPage() {
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`p-3 rounded-2xl border transition-all ${
+              className={`min-w-[44px] min-h-[44px] p-3 flex items-center justify-center rounded-2xl border transition-colors ${
                 showFilters || filterMood || filterTag
                   ? "accent-pill"
                   : "glass theme-text-secondary"
               }`}
-              aria-label="Filter"
+              aria-label={t("history.filterByMood")}
             >
               <Filter className="w-4 h-4" />
             </button>
@@ -811,7 +837,7 @@ export default function HistoryPage() {
                       <button
                         type="button"
                         onClick={() => setFilterMood(null)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                           !filterMood
                             ? "accent-tag-active"
                             : "recessed-well theme-text-secondary"
@@ -830,7 +856,7 @@ export default function HistoryPage() {
                                 : (mood.label as MoodType)
                             )
                           }
-                          className={`px-3 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1 ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors flex items-center gap-1 ${
                             filterMood === mood.label
                               ? "accent-tag-active"
                               : "recessed-well theme-text-secondary"
@@ -852,7 +878,7 @@ export default function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => setFilterTag(null)}
-                          className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                             !filterTag
                               ? "accent-tag-active"
                               : "recessed-well theme-text-secondary"
@@ -867,7 +893,7 @@ export default function HistoryPage() {
                             onClick={() =>
                               setFilterTag(filterTag === tag ? null : tag)
                             }
-                            className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                               filterTag === tag
                                 ? "accent-tag-active"
                                 : "recessed-well theme-text-secondary"
@@ -959,9 +985,13 @@ export default function HistoryPage() {
                                   </>
                                 )}
                               </div>
-                              {!isExpanded && entry.text && (
-                                <p className="theme-text-secondary text-xs line-clamp-2 mt-1">
-                                  {entry.text}
+                              {!isExpanded && (entry.noteLocked || entry.text) && (
+                                <p className={`text-xs line-clamp-2 mt-1 ${entry.noteLocked ? "theme-text-muted italic" : "theme-text-secondary"}`}>
+                                  {entry.noteLocked
+                                    ? isRtl
+                                      ? "ملاحظة مشفرة ومقفلة — سجل الدخول بكلمة المرور لعرضها."
+                                      : "Locked — sign in with your password to view."
+                                    : entry.text}
                                 </p>
                               )}
                             </div>
@@ -988,11 +1018,17 @@ export default function HistoryPage() {
                               className="overflow-hidden"
                             >
                               <div className="mt-3 pt-3 border-t border-white/10">
-                                {entry.text && (
+                                {entry.noteLocked ? (
+                                  <p className="theme-text-muted text-xs italic mb-3">
+                                    {isRtl
+                                      ? "هذه الملاحظة مشفرة ومقفلة. سجل الدخول بكلمة المرور لعرضها."
+                                      : "Locked — sign in with your password to view this encrypted note."}
+                                  </p>
+                                ) : entry.text ? (
                                   <p className="theme-text-secondary text-sm leading-relaxed whitespace-pre-wrap mb-3">
                                     {entry.text}
                                   </p>
-                                )}
+                                ) : null}
 
                                 {entry.tags.length > 0 && (
                                   <div className="flex flex-wrap gap-1 mb-3">
@@ -1140,7 +1176,7 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => setIsReportOpen(false)}
-                    className="p-1.5 rounded-xl recessed-well theme-text-secondary hover:opacity-100"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl recessed-well theme-text-secondary hover:opacity-100"
                     aria-label={t("report.close")}
                   >
                     <X className="w-4 h-4" />

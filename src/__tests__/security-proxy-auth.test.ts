@@ -11,7 +11,9 @@ import {
 import {
   signSessionToken,
   verifySessionToken,
+  extractTokenFromRequest,
 } from "@/lib/jwt";
+import { config as proxyConfig } from "@/proxy";
 import { USERNAME_REGEX } from "@/lib/server-auth";
 import {
   VaultEncryptionError,
@@ -122,6 +124,7 @@ describe("isCsrfAllowed", () => {
       method: "PATCH",
       headers: {
         "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
       },
     });
     expect(isCsrfAllowed(sameOrigin)).toEqual({ allowed: true });
@@ -165,23 +168,59 @@ describe("isCsrfAllowed", () => {
     });
   });
 
-  it("allows bodyless POST without Content-Type when content-length is absent or 0", () => {
-    const noLength = new Request("https://moodflow.app/api/auth/logout", {
+  it("allows bodyless POST on allowlisted routes without Content-Type, rejects others", () => {
+    const noLengthSignout = new Request("https://moodflow.app/api/auth/signout", {
       method: "POST",
       headers: {
         origin: "https://moodflow.app",
       },
     });
-    expect(isCsrfAllowed(noLength)).toEqual({ allowed: true });
+    expect(isCsrfAllowed(noLengthSignout)).toEqual({ allowed: true });
 
-    const zeroLength = new Request("https://moodflow.app/api/auth/logout", {
+    const zeroLengthRevoke = new Request("https://moodflow.app/api/auth/revoke-sessions", {
       method: "POST",
       headers: {
         origin: "https://moodflow.app",
         "content-length": "0",
       },
     });
-    expect(isCsrfAllowed(zeroLength)).toEqual({ allowed: true });
+    expect(isCsrfAllowed(zeroLengthRevoke)).toEqual({ allowed: true });
+
+    const nonAllowlistedNoCt = new Request("https://moodflow.app/api/entries", {
+      method: "POST",
+      headers: {
+        origin: "https://moodflow.app",
+      },
+    });
+    expect(isCsrfAllowed(nonAllowlistedNoCt)).toEqual({
+      allowed: false,
+      reason: "Invalid Content-Type header",
+    });
+  });
+
+  it("excludes media/ from proxy matcher and includes media-src/object-src in CSP", () => {
+    expect(proxyConfig.matcher[0]).toContain("media/");
+    const csp = buildCspHeader(generateCspNonce(), false);
+    expect(csp).toContain("media-src 'self'");
+    expect(csp).toContain("object-src 'none'");
+  });
+
+  it("never falls back to cookie when Authorization: Bearer header is supplied", () => {
+    const req = new Request("https://moodflow.app/api/entries", {
+      headers: {
+        authorization: "Bearer bad-or-explicit-token",
+        cookie: "moodflow_session=cookie-token-should-not-be-used",
+      },
+    });
+    expect(extractTokenFromRequest(req)).toBe("bad-or-explicit-token");
+
+    const emptyBearer = new Request("https://moodflow.app/api/entries", {
+      headers: {
+        authorization: "Bearer   ",
+        cookie: "moodflow_session=cookie-token-should-not-be-used",
+      },
+    });
+    expect(extractTokenFromRequest(emptyBearer)).toBeNull();
   });
 });
 

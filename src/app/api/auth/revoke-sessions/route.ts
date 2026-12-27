@@ -23,6 +23,26 @@ export async function POST(request: Request) {
     );
   }
 
+  // Try atomic RPC first (migration 002), fall back to CAS update if RPC is not yet installed
+  const rpcRes = await supabaseAdmin.rpc("increment_token_version", {
+    p_user_id: session.userId,
+  });
+
+  if (!rpcRes.error) {
+    if (rpcRes.data === null || rpcRes.data === undefined) {
+      const res = NextResponse.json(
+        { error: "Not authenticated", code: "UNAUTHORIZED" },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+      return clearSessionCookie(res);
+    }
+    const okRes = NextResponse.json(
+      { success: true, revoked: true },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+    return clearSessionCookie(okRes);
+  }
+
   const { data: userRow, error: lookupError } = await supabaseAdmin
     .from("users")
     .select("token_version")
@@ -63,7 +83,8 @@ export async function POST(request: Request) {
       token_version: currentVersion + 1,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", session.userId);
+    .eq("id", session.userId)
+    .eq("token_version", currentVersion);
 
   if (updateError) {
     console.error("[Auth Revoke] Update error:", updateError.message);

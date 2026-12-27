@@ -116,4 +116,25 @@ $$;
 REVOKE ALL ON FUNCTION public.check_rate_limit_rpc(TEXT, INTEGER, BIGINT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.check_rate_limit_rpc(TEXT, INTEGER, BIGINT) TO service_role;
 
+-- 5. Default theme alignment ('light' matches MoodFlow v5 Mashrabiya Arcade default)
+ALTER TABLE public.user_settings
+  ALTER COLUMN theme SET DEFAULT 'light';
+
+-- 6. Atomic token_version increment RPC for global session revocation
+CREATE OR REPLACE FUNCTION public.increment_token_version(p_user_id UUID)
+RETURNS INTEGER
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  UPDATE public.users
+  SET token_version = COALESCE(token_version, 1) + 1,
+      updated_at = NOW()
+  WHERE id = p_user_id
+  RETURNING token_version;
+$$;
+
+REVOKE ALL ON FUNCTION public.increment_token_version(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_token_version(UUID) TO service_role;
+
 COMMIT;

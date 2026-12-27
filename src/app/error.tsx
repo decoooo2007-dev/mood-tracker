@@ -51,14 +51,14 @@ export default function ErrorBoundary({
           <button
             type="button"
             onClick={() => reset()}
-            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-2xl accent-gradient-btn font-medium shadow-lg hover:opacity-95 transition-all active:scale-[0.98]"
+            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-2xl accent-gradient-btn font-medium shadow-lg hover:opacity-95 transition-opacity active:scale-[0.98]"
           >
             <RotateCcw className="w-4 h-4" />
             <span>{t("error.tryAgain")}</span>
           </button>
           <Link
             href="/"
-            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-2xl recessed-well theme-text-primary font-medium transition-all active:scale-[0.98]"
+            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-2xl recessed-well theme-text-primary font-medium transition-opacity active:scale-[0.98]"
           >
             <Home className="w-4 h-4" />
             <span>{t("error.dashboard")}</span>

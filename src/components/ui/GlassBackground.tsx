@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_PALETTE_ID, getStoredAppearance } from "@/lib/theme";
+import { getStoredAppearance } from "@/lib/theme";
 import ScenicFrameCanvas from "@/components/ui/ScenicFrameCanvas";
 import { getScenicSceneByPaletteId } from "@/lib/scenic-scenes";
 
@@ -19,17 +19,14 @@ export default function GlassBackground({
   children,
   hideNavPadding = false,
 }: GlassBackgroundProps) {
-  const [appearance, setAppearance] = useState<BackgroundAppearance>({
-    paletteId: DEFAULT_PALETTE_ID,
-    isDark: false,
-  });
+  const [appearance, setAppearance] = useState<BackgroundAppearance | null>(null);
 
   useEffect(() => {
     const syncAppearance = () => {
       const next = getStoredAppearance();
       const isDark = next.theme === "dark";
       setAppearance((prev) =>
-        prev.paletteId === next.paletteId && prev.isDark === isDark
+        prev && prev.paletteId === next.paletteId && prev.isDark === isDark
           ? prev
           : { paletteId: next.paletteId, isDark }
       );
@@ -45,8 +42,10 @@ export default function GlassBackground({
     };
   }, []);
 
-  const activeScene = getScenicSceneByPaletteId(appearance.paletteId);
-  const isScenic = activeScene !== null;
+  const activeScene = appearance
+    ? getScenicSceneByPaletteId(appearance.paletteId)
+    : null;
+  const isScenic = appearance === null || activeScene !== null;
 
   // Desktop Crystal Pearl spotlight (disabled for scenic frame canvases to save CPU)
   useEffect(() => {
@@ -133,7 +132,7 @@ export default function GlassBackground({
 
   return (
     <div className="min-h-[100dvh] w-full relative overflow-x-clip">
-      {activeScene ? (
+      {appearance === null ? null : activeScene ? (
         <ScenicFrameCanvas
           key={activeScene.id}
           totalFrames={activeScene.totalFrames}
@@ -146,6 +145,7 @@ export default function GlassBackground({
           darkPosterBg={activeScene.darkPosterBg}
           showSkyHalo={activeScene.showSkyHalo}
           pingPong={activeScene.pingPong}
+          seamlessLoop={activeScene.seamlessLoop}
           isDark={appearance.isDark}
         />
       ) : (

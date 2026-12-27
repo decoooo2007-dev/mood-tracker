@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Shield, Database, Share2, Lock, User, Mail, ArrowLeft, FileText } from "lucide-react";
 import GlassBackground from "@/components/ui/GlassBackground";
 import Navigation from "@/components/ui/Navigation";
@@ -24,43 +24,44 @@ export default function PrivacyPage() {
     <GlassBackground>
       <div className="min-h-[100dvh] max-w-4xl mx-auto px-4 py-8 md:px-6 md:py-12" dir={isRtl ? "rtl" : "ltr"}>
         {/* Header */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
           <button
+            type="button"
             onClick={() => window.history.back()}
-            className="flex items-center gap-2 theme-text-secondary hover:opacity-100 opacity-80 mb-4 transition-opacity"
+            className="flex items-center gap-2 min-h-[44px] theme-text-secondary hover:opacity-100 opacity-85 mb-4 transition-opacity"
           >
             <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
             <span>{isRtl ? "رجوع" : "Back"}</span>
           </button>
 
-          <motion.div
+          <m.div
             className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-green-500 to-emerald-500 mb-4 shadow-lg"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
           >
             <Shield className="w-8 h-8 text-white" />
-          </motion.div>
+          </m.div>
 
           <h1 className="text-3xl font-bold theme-text-primary mb-2">{t("privacy.title")}</h1>
-          <p className="theme-text-secondary text-sm">
-            {t("legal.lastUpdated")}: {new Date().toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
-          </p>
-        </motion.div>
+          <span className="inline-flex items-center px-3 py-1 rounded-full glass-strong theme-text-primary text-xs font-medium shadow-sm">
+            {t("legal.lastUpdated")}: {locale === "ar" ? "٢٧ ديسمبر ٢٠٢٦" : "December 27, 2026"}
+          </span>
+        </m.div>
 
         {/* Content */}
-        <motion.div
+        <m.div
           className="space-y-4"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
           {sections.map((section, index) => (
-            <motion.div
+            <m.div
               key={section.key}
               className="glass rounded-2xl p-5 md:p-6"
               initial={{ opacity: 0, y: 20 }}
@@ -78,12 +79,12 @@ export default function PrivacyPage() {
                   )}
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ))}
-        </motion.div>
+        </m.div>
 
         {/* Footer */}
-        <motion.div
+        <m.div
           className="mt-8 text-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -92,7 +93,7 @@ export default function PrivacyPage() {
           <p className="theme-text-muted text-xs">
             {t("app.title")}
           </p>
-        </motion.div>
+        </m.div>
       </div>
 
       <Navigation />

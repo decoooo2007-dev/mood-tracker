@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/server-supabase";
-import { validateSessionTokenVersion } from "@/lib/server-auth";
+import {
+  isMissingColumnError,
+  validateSessionTokenVersion,
+} from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { analyzeSentiment } from "@/lib/sentiment";
 import { formatTime } from "@/lib/moods";
@@ -195,20 +198,22 @@ export async function POST(request: Request) {
 
   let inserted: Record<string, unknown> | null = null;
   let error: { code?: string; message?: string } | null = null;
+  let wasDuplicate = false;
 
   if (parsed.data.client_entry_id) {
     const upsertRes = await supabaseAdmin
       .from("mood_entries")
       .upsert(
         { ...baseInsertPayload, client_entry_id: parsed.data.client_entry_id },
-        { onConflict: "user_id,client_entry_id" }
+        { onConflict: "user_id,client_entry_id", ignoreDuplicates: true }
       )
       .select(ENTRY_SELECT_COLUMNS)
-      .single();
+      .maybeSingle();
 
     if (
       upsertRes.error &&
-      (upsertRes.error.code === "42703" || upsertRes.error.code === "42P10")
+      (isMissingColumnError(upsertRes.error, "client_entry_id") ||
+        upsertRes.error.code === "42P10")
     ) {
       const fallbackRes = await supabaseAdmin
         .from("mood_entries")
@@ -217,6 +222,17 @@ export async function POST(request: Request) {
         .single();
       inserted = (fallbackRes.data as unknown as Record<string, unknown> | null) ?? null;
       error = fallbackRes.error;
+    } else if (!upsertRes.error && upsertRes.data === null) {
+      // Duplicate client_entry_id ignored — look up existing row without overwriting newer PATCH edits
+      wasDuplicate = true;
+      const existingRes = await supabaseAdmin
+        .from("mood_entries")
+        .select(ENTRY_SELECT_COLUMNS)
+        .eq("user_id", session.userId)
+        .eq("client_entry_id", parsed.data.client_entry_id)
+        .maybeSingle();
+      inserted = (existingRes.data as unknown as Record<string, unknown> | null) ?? null;
+      error = existingRes.error;
     } else {
       inserted = (upsertRes.data as unknown as Record<string, unknown> | null) ?? null;
       error = upsertRes.error;
@@ -239,14 +255,16 @@ export async function POST(request: Request) {
     );
   }
 
-  await syncUserLeaderboardProfile(session.userId);
+  if (!wasDuplicate) {
+    await syncUserLeaderboardProfile(session.userId);
+  }
 
   return NextResponse.json(
     {
       success: true,
       data: formatEntryRow(inserted as Record<string, unknown>),
     },
-    { status: 201, headers: { "Cache-Control": "no-store" } }
+    { status: wasDuplicate ? 200 : 201, headers: { "Cache-Control": "no-store" } }
   );
 }
 

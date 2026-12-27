@@ -52,7 +52,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (password.length < 4) {
+    if (isSignUp && password.length < 8) {
       setError(getError("passwordMinLength"));
       return;
     }
@@ -182,7 +182,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className={`absolute top-1/2 -translate-y-1/2 theme-text-muted hover:text-[var(--text-primary)] transition-colors ${isRtl ? "left-3 right-auto" : "right-3"}`}
+                    className={`absolute top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center theme-text-muted hover:text-[var(--text-primary)] transition-colors ${isRtl ? "left-0 right-auto" : "right-0"}`}
                     aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

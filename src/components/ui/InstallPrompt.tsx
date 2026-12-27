@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { Download, X, Smartphone, Share } from "lucide-react";
 import { useLanguage } from "@/lib/providers";
 
@@ -111,7 +111,7 @@ export default function InstallPrompt() {
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.div
+        <m.div
           className={`fixed bottom-24 z-50 p-4 w-full max-w-sm ${isRtl ? "left-4" : "right-4"}`}
           initial={{ y: 80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -135,8 +135,8 @@ export default function InstallPrompt() {
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="p-1 hover:bg-white/10 rounded-lg transition-colors theme-text-muted"
-                aria-label="Dismiss"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white/10 rounded-lg transition-colors theme-text-muted -m-2"
+                aria-label={t("report.close")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -151,7 +151,7 @@ export default function InstallPrompt() {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="px-4 py-2 rounded-xl accent-gradient-btn text-xs font-medium shrink-0"
+                  className="px-4 py-2 min-h-[44px] rounded-xl accent-gradient-btn text-xs font-medium shrink-0"
                 >
                   {t("install.gotIt")}
                 </button>
@@ -161,14 +161,14 @@ export default function InstallPrompt() {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="flex-1 py-2 rounded-xl recessed-well theme-text-secondary hover:opacity-90 transition-all text-xs font-medium"
+                  className="flex-1 py-2 min-h-[44px] rounded-xl recessed-well theme-text-secondary hover:opacity-90 transition-opacity text-xs font-medium"
                 >
                   {t("settings.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={handleInstall}
-                  className="flex-1 py-2 rounded-xl accent-gradient-btn transition-all text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 min-h-[44px] rounded-xl accent-gradient-btn transition-opacity text-xs font-medium flex items-center justify-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {t("install.button")}
@@ -176,7 +176,7 @@ export default function InstallPrompt() {
               </div>
             )}
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

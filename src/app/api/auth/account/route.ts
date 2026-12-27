@@ -82,7 +82,7 @@ export async function DELETE(request: Request) {
 
   if (!isPasswordValid) {
     return NextResponse.json(
-      { error: "Invalid password", code: "INVALID_PASSWORD" },
+      { error: "Invalid password", code: "INVALID_CREDENTIALS" },
       { status: 401, headers: { "Cache-Control": "no-store" } }
     );
   }

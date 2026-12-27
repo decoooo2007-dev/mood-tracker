@@ -13,6 +13,7 @@
  */
 
 const VAULT_STORAGE_KEY = "moodflow-e2ee-vault";
+const VAULT_MODE_KEY = "moodflow-e2ee-mode";
 const PBKDF2_ITERATIONS = 100_000;
 const IV_BYTE_LENGTH = 12; // 96-bit IV recommended for AES-GCM
 
@@ -150,6 +151,7 @@ export async function cacheUserVaultKey(
         rawKeyB64: bytesToBase64(new Uint8Array(exported)),
       };
       localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(record));
+      localStorage.setItem(VAULT_MODE_KEY, `v1:${normalizedId}`);
     }
   } catch {
     // Ignore storage/crypto errors in restricted environments
@@ -173,6 +175,7 @@ export function clearUserVaultKey(): void {
   if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
     try {
       localStorage.removeItem(VAULT_STORAGE_KEY);
+      localStorage.removeItem(VAULT_MODE_KEY);
     } catch {
       // Ignore storage access errors
     }
@@ -272,6 +275,16 @@ export async function encryptJournalText(
     let prefix = "enc:v1";
     let key = await getPasswordVaultKey(userId);
     if (!key) {
+      const normalizedId = userId.trim().toLowerCase();
+      const expectsV1 =
+        typeof window !== "undefined" &&
+        typeof localStorage !== "undefined" &&
+        localStorage.getItem(VAULT_MODE_KEY) === `v1:${normalizedId}`;
+      if (expectsV1) {
+        throw new VaultEncryptionError(
+          "Password vault key is missing. Please sign in again with your password."
+        );
+      }
       prefix = "enc:u1";
       key = await getFallbackVaultKey(userId);
     }
@@ -308,28 +321,37 @@ export async function encryptJournalText(
  * Uses session-scoped O(1) in-memory cache (`decryptedTextCache`) so already-decrypted
  * entries resolve in < 0.001ms without re-invoking WebCrypto subtle.decrypt.
  */
-export async function decryptJournalText(
+export interface DecryptedJournalResult {
+  text: string;
+  locked: boolean;
+}
+
+/**
+ * Decrypts an AES-256-GCM encrypted journal string and reports whether
+ * a password-protected (`enc:v1:`) entry is currently locked (undecryptable).
+ */
+export async function decryptJournalTextWithStatus(
   payload: string,
   userId: string
-): Promise<string> {
+): Promise<DecryptedJournalResult> {
   if (!payload || !isEncryptedJournal(payload)) {
-    return payload || "";
+    return { text: payload || "", locked: false };
   }
 
-  if (!userId) return "";
+  if (!userId) return { text: "", locked: true };
   const normalizedId = userId.trim().toLowerCase();
   const cacheKey = `${normalizedId}::${payload}`;
   const cachedPlaintext = decryptedTextCache.get(cacheKey);
   if (cachedPlaintext !== undefined) {
-    return cachedPlaintext;
+    return { text: cachedPlaintext, locked: false };
   }
 
   const subtle = getSubtleCrypto();
-  if (!subtle) return "";
+  if (!subtle) return { text: "", locked: true };
 
   const parts = payload.split(":");
   if (parts.length !== 4) {
-    return payload;
+    return { text: payload, locked: false };
   }
 
   const [, version, ivB64, cipherB64] = parts;
@@ -341,26 +363,32 @@ export async function decryptJournalText(
         : await getFallbackVaultKey(userId);
 
     if (!key) {
-      // If a v1 entry is encountered on a device where password key is not cached,
-      // try fallback key just in case, otherwise return empty/locked indicator.
-      const altKey = await getFallbackVaultKey(userId);
-      if (!altKey) return "";
-      const iv = base64ToBytes(ivB64);
-      const cipherBytes = base64ToBytes(cipherB64);
-      const plainBuffer = await subtle.decrypt(
-        {
-          name: "AES-GCM",
-          iv: iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer,
-        },
-        altKey,
-        cipherBytes.buffer.slice(
-          cipherBytes.byteOffset,
-          cipherBytes.byteOffset + cipherBytes.byteLength
-        ) as ArrayBuffer
-      );
-      const decoded = new TextDecoder().decode(plainBuffer);
-      setDecryptedCacheEntry(cacheKey, decoded);
-      return decoded;
+      if (version === "v1") {
+        // Never downgrade/mask missing password key as blank plaintext
+        const altKey = await getFallbackVaultKey(userId);
+        if (!altKey) return { text: "", locked: true };
+        try {
+          const iv = base64ToBytes(ivB64);
+          const cipherBytes = base64ToBytes(cipherB64);
+          const plainBuffer = await subtle.decrypt(
+            {
+              name: "AES-GCM",
+              iv: iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer,
+            },
+            altKey,
+            cipherBytes.buffer.slice(
+              cipherBytes.byteOffset,
+              cipherBytes.byteOffset + cipherBytes.byteLength
+            ) as ArrayBuffer
+          );
+          const decoded = new TextDecoder().decode(plainBuffer);
+          setDecryptedCacheEntry(cacheKey, decoded);
+          return { text: decoded, locked: false };
+        } catch {
+          return { text: "", locked: true };
+        }
+      }
+      return { text: "", locked: true };
     }
 
     const iv = base64ToBytes(ivB64);
@@ -379,8 +407,16 @@ export async function decryptJournalText(
 
     const decoded = new TextDecoder().decode(plainBuffer);
     setDecryptedCacheEntry(cacheKey, decoded);
-    return decoded;
+    return { text: decoded, locked: false };
   } catch {
-    return "";
+    return { text: "", locked: version === "v1" || isEncryptedJournal(payload) };
   }
+}
+
+export async function decryptJournalText(
+  payload: string,
+  userId: string
+): Promise<string> {
+  const result = await decryptJournalTextWithStatus(payload, userId);
+  return result.text;
 }

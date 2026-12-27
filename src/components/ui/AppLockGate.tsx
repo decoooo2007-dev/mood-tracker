@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Lock, Fingerprint, Delete } from "lucide-react";
 import { useLanguage } from "@/lib/providers";
 import {
@@ -132,7 +132,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
       }}
       dir={isRtl ? "rtl" : "ltr"}
     >
-      <motion.div
+      <m.div
         className="w-full max-w-xs glass-modal rounded-3xl p-6 border border-white/20 text-center shadow-2xl"
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -146,7 +146,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
         <p className="text-xs theme-text-secondary mb-6">{t("lock.subtitle")}</p>
 
         {/* 4 PIN Dots */}
-        <motion.div
+        <m.div
           className="flex justify-center gap-4 mb-8"
           animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}
           transition={{ duration: 0.4 }}
@@ -156,7 +156,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
             return (
               <div
                 key={index}
-                className={`w-3.5 h-3.5 rounded-full border transition-all ${
+                className={`w-3.5 h-3.5 rounded-full border transition-transform ${
                   error
                     ? "bg-red-500 border-red-400 scale-110"
                     : filled
@@ -174,7 +174,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
               />
             );
           })}
-        </motion.div>
+        </m.div>
 
         {error && (
           <p className="text-xs text-red-400 mb-4 font-medium">
@@ -189,7 +189,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
               key={num}
               type="button"
               onClick={() => handleDigit(num)}
-              className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-all text-xl font-semibold flex items-center justify-center theme-text-primary"
+              className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-transform text-xl font-semibold flex items-center justify-center theme-text-primary"
             >
               {num}
             </button>
@@ -201,6 +201,7 @@ export default function AppLockGate({ children }: AppLockGateProps) {
                 onClick={handleBiometricUnlock}
                 className="h-14 w-full rounded-2xl accent-pill flex items-center justify-center transition-colors"
                 title={t("lock.useBiometrics")}
+                aria-label={t("lock.useBiometrics")}
               >
                 <Fingerprint className="w-6 h-6" />
               </button>
@@ -209,20 +210,20 @@ export default function AppLockGate({ children }: AppLockGateProps) {
           <button
             type="button"
             onClick={() => handleDigit("0")}
-            className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-all text-xl font-semibold flex items-center justify-center theme-text-primary"
+            className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-transform text-xl font-semibold flex items-center justify-center theme-text-primary"
           >
             0
           </button>
           <button
             type="button"
             onClick={handleDelete}
-            className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-all flex items-center justify-center theme-text-secondary"
-            aria-label="Delete"
+            className="h-14 rounded-2xl recessed-well hover:opacity-90 active:scale-95 transition-transform flex items-center justify-center theme-text-secondary"
+            aria-label={t("history.delete")}
           >
             <Delete className="w-5 h-5" />
           </button>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

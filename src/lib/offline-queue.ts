@@ -1,6 +1,7 @@
 import type { MoodEntry, MoodType } from "@/types/mood";
 
 export interface QueuedCreatePayload {
+  client_entry_id?: string;
   mood: MoodType;
   intensity: number;
   text: string;
