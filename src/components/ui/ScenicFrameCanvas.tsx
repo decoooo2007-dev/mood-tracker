@@ -151,16 +151,26 @@ export default function ScenicFrameCanvas({
     };
   }, [ambientVideoSrc]);
 
+  const attachAmbientVideoRef = (node: HTMLVideoElement | null) => {
+    ambientVideoRef.current = node;
+    if (!node) return;
+    node.defaultMuted = true;
+    node.muted = true;
+    node.playsInline = true;
+    node.autoplay = true;
+    node.loop = true;
+    node.volume = 0;
+    node.setAttribute("muted", "");
+    node.setAttribute("playsinline", "");
+    node.setAttribute("webkit-playsinline", "");
+    node.setAttribute("autoplay", "");
+    node.setAttribute("loop", "");
+  };
+
   useEffect(() => {
     if (!useAmbientFallback || !ambientVideoSrc) return;
     const video = ambientVideoRef.current;
     if (!video) return;
-    video.defaultMuted = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute("muted", "");
-    video.setAttribute("playsinline", "");
-    video.loop = true;
 
     const prefersReduced =
       typeof window.matchMedia === "function" &&
@@ -170,15 +180,37 @@ export default function ScenicFrameCanvas({
       return;
     }
 
+    let cancelled = false;
+    let retries = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const start = () => {
-      if (document.hidden) return;
+      if (cancelled || document.hidden) return;
       video.muted = true;
+      video.defaultMuted = true;
+      if (!video.paused && video.readyState >= 2) return;
       const p = video.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!cancelled && retries < 8 && timer === null) {
+            retries += 1;
+            timer = setTimeout(() => {
+              timer = null;
+              start();
+            }, 350);
+          }
+        });
+      }
     };
+    if (video.readyState === 0) video.load();
     start();
+    video.addEventListener("loadedmetadata", start);
+    video.addEventListener("loadeddata", start);
     video.addEventListener("canplay", start);
     return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      video.removeEventListener("loadedmetadata", start);
+      video.removeEventListener("loadeddata", start);
       video.removeEventListener("canplay", start);
       video.pause();
     };
@@ -565,7 +597,8 @@ export default function ScenicFrameCanvas({
       {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas OR Ambient Fallback on Unscrollable Pages */}
       {useAmbientFallback && ambientVideoSrc ? (
         <video
-          ref={ambientVideoRef}
+          key={`ambient-fallback:${ambientVideoSrc}`}
+          ref={attachAmbientVideoRef}
           src={ambientVideoSrc}
           poster={posterUrl}
           muted

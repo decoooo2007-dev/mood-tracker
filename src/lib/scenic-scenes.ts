@@ -215,6 +215,7 @@ export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
     posterUrl: "/media/olive_terrace/poster_22_olive_terrace.jpg",
     frameDir: OLIVE_TERRACE_FRAME_DIR,
     videoSrc: "/media/olive_terrace/scrub_g1.mp4",
+    ambientVideoSrc: "/media/olive_terrace/ambient_loop.mp4",
     getFramePath: getOliveTerraceFramePath,
     lightPosterBg: "#e8e3d6",
     darkPosterBg: "#141813",

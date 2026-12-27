@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   computeScenicTargetFrameFromScroll,
   SCENIC_DEFAULT_LERP_FACTOR,
@@ -10,6 +10,7 @@ import {
 export interface ScenicVideoCanvasProps {
   mode: "scrub" | "ambient";
   videoSrc: string;
+  ambientVideoSrc?: string;
   posterUrl: string;
   totalFrames: number;
   lightVeil: string;
@@ -23,9 +24,26 @@ export interface ScenicVideoCanvasProps {
 
 const TIME_SNAP_EPSILON = 0.004;
 
+function forceMutedInlineProps(video: HTMLVideoElement, loop: boolean): void {
+  video.defaultMuted = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.autoplay = loop;
+  video.loop = loop;
+  video.volume = 0;
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+  if (loop) {
+    video.setAttribute("autoplay", "");
+    video.setAttribute("loop", "");
+  }
+}
+
 export default function ScenicVideoCanvas({
   mode,
   videoSrc,
+  ambientVideoSrc,
   posterUrl,
   totalFrames,
   lightVeil,
@@ -37,19 +55,49 @@ export default function ScenicVideoCanvas({
   pixelsPerFrame = SCENIC_PIXELS_PER_FRAME,
 }: ScenicVideoCanvasProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [unscrollable, setUnscrollable] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "scrub" || !ambientVideoSrc) {
+      setUnscrollable(false);
+      return;
+    }
+    const check = () => {
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      setUnscrollable(maxScroll <= 4);
+    };
+    check();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    ro?.observe(document.documentElement);
+    window.addEventListener("resize", check, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", check);
+    };
+  }, [mode, ambientVideoSrc]);
+
+  const effectiveMode: "scrub" | "ambient" =
+    mode === "ambient" || (unscrollable && ambientVideoSrc) ? "ambient" : "scrub";
+  const effectiveSrc =
+    effectiveMode === "ambient" && ambientVideoSrc ? ambientVideoSrc : videoSrc;
+
+  const attachVideoRef = useCallback(
+    (node: HTMLVideoElement | null) => {
+      videoRef.current = node;
+      if (!node) return;
+      forceMutedInlineProps(node, effectiveMode === "ambient");
+    },
+    [effectiveMode]
+  );
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    // Fix known React bug: explicitly set muted/defaultMuted/playsInline DOM properties
-    // before play() so Chrome/Safari/Edge never silently block autoplay.
-    video.defaultMuted = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute("muted", "");
-    video.setAttribute("playsinline", "");
-    video.loop = mode === "ambient";
+    forceMutedInlineProps(video, effectiveMode === "ambient");
 
     const hasMatchMedia = typeof window.matchMedia === "function";
     const prefersReduced =
@@ -61,15 +109,28 @@ export default function ScenicVideoCanvas({
       return;
     }
 
-    if (mode === "ambient") {
+    if (effectiveMode === "ambient") {
       let cancelled = false;
+      let retryCount = 0;
+      let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const scheduleRetry = () => {
+        if (cancelled || retryTimer !== null || retryCount >= 8) return;
+        retryCount += 1;
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          startPlayback();
+        }, 350);
+      };
+
       const startPlayback = () => {
         if (cancelled || document.hidden) return;
-        video.muted = true;
+        forceMutedInlineProps(video, true);
+        if (!video.paused && video.readyState >= 2) return;
         const p = video.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
-            // Autoplay fallback retries on canplay / first user gesture
+            scheduleRetry();
           });
         }
       };
@@ -82,24 +143,25 @@ export default function ScenicVideoCanvas({
         }
       };
 
-      const handleGesture = () => {
-        startPlayback();
-      };
-
+      // Force clean load + immediate autoplay (fixes React hydration/route-change stalled videos)
+      if (video.readyState === 0) {
+        video.load();
+      }
       startPlayback();
+      video.addEventListener("loadedmetadata", startPlayback);
       video.addEventListener("loadeddata", startPlayback);
       video.addEventListener("canplay", startPlayback);
+      video.addEventListener("canplaythrough", startPlayback);
       document.addEventListener("visibilitychange", handleVisibility);
-      window.addEventListener("pointerdown", handleGesture, { once: true, passive: true });
-      window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
 
       return () => {
         cancelled = true;
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        video.removeEventListener("loadedmetadata", startPlayback);
         video.removeEventListener("loadeddata", startPlayback);
         video.removeEventListener("canplay", startPlayback);
+        video.removeEventListener("canplaythrough", startPlayback);
         document.removeEventListener("visibilitychange", handleVisibility);
-        window.removeEventListener("pointerdown", handleGesture);
-        window.removeEventListener("touchstart", handleGesture);
         video.pause();
       };
     }
@@ -215,7 +277,7 @@ export default function ScenicVideoCanvas({
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
     };
-  }, [mode, videoSrc, totalFrames, seamlessLoop, pixelsPerFrame]);
+  }, [effectiveMode, effectiveSrc, totalFrames, seamlessLoop, pixelsPerFrame]);
 
   return (
     <>
@@ -225,13 +287,14 @@ export default function ScenicVideoCanvas({
         style={{ backgroundColor: isDark ? darkPosterBg : lightPosterBg }}
       >
         <video
-          ref={videoRef}
-          src={videoSrc}
+          key={`${effectiveMode}:${effectiveSrc}`}
+          ref={attachVideoRef}
+          src={effectiveSrc}
           poster={posterUrl}
           muted
           playsInline
-          autoPlay={mode === "ambient"}
-          loop={mode === "ambient"}
+          autoPlay={effectiveMode === "ambient"}
+          loop={effectiveMode === "ambient"}
           preload="auto"
           className="w-full h-full object-cover"
           style={{ transform: "translateZ(0)" }}

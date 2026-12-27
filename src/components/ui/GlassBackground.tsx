@@ -139,6 +139,7 @@ export default function GlassBackground({
             key={activeScene.id}
             mode={activeScene.renderMode === "video-ambient" ? "ambient" : "scrub"}
             videoSrc={activeScene.videoSrc}
+            ambientVideoSrc={activeScene.ambientVideoSrc}
             posterUrl={activeScene.posterUrl}
             totalFrames={activeScene.totalFrames}
             lightVeil={activeScene.lightVeil}
