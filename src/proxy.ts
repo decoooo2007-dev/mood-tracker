@@ -13,6 +13,7 @@ const PUBLIC_PATHS = new Set([
   "/terms",
   "/offline",
   "/feedback",
+  "/scroll-lab",
   "/manifest.json",
   "/sw.js",
   "/favicon.ico",

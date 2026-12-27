@@ -142,6 +142,7 @@ export default function GlassBackground({
             ambientVideoSrc={activeScene.ambientVideoSrc}
             posterUrl={activeScene.posterUrl}
             totalFrames={activeScene.totalFrames}
+            getFramePath={activeScene.getFramePath}
             lightVeil={activeScene.lightVeil}
             darkVeil={activeScene.darkVeil}
             lightPosterBg={activeScene.lightPosterBg}

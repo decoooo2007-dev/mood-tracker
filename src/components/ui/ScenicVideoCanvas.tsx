@@ -13,6 +13,7 @@ export interface ScenicVideoCanvasProps {
   ambientVideoSrc?: string;
   posterUrl: string;
   totalFrames: number;
+  getFramePath?: (index: number) => string;
   lightVeil: string;
   darkVeil: string;
   isDark: boolean;
@@ -20,9 +21,13 @@ export interface ScenicVideoCanvasProps {
   darkPosterBg?: string;
   seamlessLoop?: boolean;
   pixelsPerFrame?: number;
+  contained?: boolean;
 }
 
 const TIME_SNAP_EPSILON = 0.004;
+const LOOP_FPS = 24;
+const AUTOPLAY_CHECK_DELAY_MS = 1200;
+const AUTOPLAY_MIN_ADVANCE_SEC = 0.05;
 
 function forceMutedInlineProps(video: HTMLVideoElement, loop: boolean): void {
   video.defaultMuted = true;
@@ -40,12 +45,38 @@ function forceMutedInlineProps(video: HTMLVideoElement, loop: boolean): void {
   }
 }
 
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  src: ImageBitmap | HTMLImageElement,
+  cw: number,
+  ch: number
+): void {
+  const iw = src instanceof HTMLImageElement ? src.naturalWidth : src.width;
+  const ih = src instanceof HTMLImageElement ? src.naturalHeight : src.height;
+  if (!iw || !ih || cw <= 0 || ch <= 0) return;
+  const ir = iw / ih;
+  const cr = cw / ch;
+  let dw = cw;
+  let dh = ch;
+  let ox = 0;
+  let oy = 0;
+  if (cr > ir) {
+    dh = cw / ir;
+    oy = (ch - dh) * 0.5;
+  } else {
+    dw = ch * ir;
+    ox = (cw - dw) * 0.5;
+  }
+  ctx.drawImage(src, ox, oy, dw, dh);
+}
+
 export default function ScenicVideoCanvas({
   mode,
   videoSrc,
   ambientVideoSrc,
   posterUrl,
   totalFrames,
+  getFramePath,
   lightVeil,
   darkVeil,
   isDark,
@@ -53,9 +84,12 @@ export default function ScenicVideoCanvas({
   darkPosterBg = "#141813",
   seamlessLoop = true,
   pixelsPerFrame = SCENIC_PIXELS_PER_FRAME,
+  contained = false,
 }: ScenicVideoCanvasProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unscrollable, setUnscrollable] = useState(false);
+  const [useCanvasLoopFallback, setUseCanvasLoopFallback] = useState(false);
 
   useEffect(() => {
     if (mode !== "scrub" || !ambientVideoSrc) {
@@ -84,6 +118,11 @@ export default function ScenicVideoCanvas({
   const effectiveSrc =
     effectiveMode === "ambient" && ambientVideoSrc ? ambientVideoSrc : videoSrc;
 
+  // Reset fallback cleanly when source changes
+  useEffect(() => {
+    setUseCanvasLoopFallback(false);
+  }, [effectiveMode, effectiveSrc]);
+
   const attachVideoRef = useCallback(
     (node: HTMLVideoElement | null) => {
       videoRef.current = node;
@@ -93,7 +132,135 @@ export default function ScenicVideoCanvas({
     [effectiveMode]
   );
 
+  // Autonomous zero-click canvas boomerang loop ONLY if browser blocks <video>.play()
   useEffect(() => {
+    if (!useCanvasLoopFallback || !getFramePath || totalFrames <= 1) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const safeTotal = Math.floor(totalFrames);
+    const step = 2; // lightweight 120-frame boomerang (~2.2 MB on Nile Canal)
+    const frames = new Map<number, ImageBitmap | HTMLImageElement>();
+    const abortControllers = new Set<AbortController>();
+    let cancelled = false;
+    let cw = 0;
+    let ch = 0;
+    let lastDraw = -1;
+    let floatIdx = 0;
+    let dir = 1;
+    let prevTime = performance.now();
+    let rafId = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      cw = Math.max(1, window.innerWidth);
+      ch = Math.max(1, window.innerHeight);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const indices: number[] = [];
+    for (let i = 0; i < safeTotal; i += step) indices.push(i);
+    if (indices[indices.length - 1] !== safeTotal - 1) indices.push(safeTotal - 1);
+
+    let cursor = 0;
+    let inFlight = 0;
+    const maxConc = 4;
+    const pump = () => {
+      while (!cancelled && inFlight < maxConc && cursor < indices.length) {
+        const idx = indices[cursor++];
+        inFlight += 1;
+        const url = getFramePath(idx);
+        const ctrl = new AbortController();
+        abortControllers.add(ctrl);
+        fetch(url, { signal: ctrl.signal })
+          .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("HTTP"))))
+          .then((blob) => createImageBitmap(blob))
+          .then((bmp) => {
+            abortControllers.delete(ctrl);
+            inFlight -= 1;
+            if (cancelled) {
+              bmp.close();
+              return;
+            }
+            frames.set(idx, bmp);
+            pump();
+          })
+          .catch(() => {
+            abortControllers.delete(ctrl);
+            inFlight -= 1;
+            pump();
+          });
+      }
+    };
+    pump();
+
+    const tick = (now: number) => {
+      if (cancelled) return;
+      const dt = Math.min(0.1, (now - prevTime) / 1000);
+      prevTime = now;
+      if (!document.hidden && frames.size > 0) {
+        floatIdx += dir * dt * LOOP_FPS;
+        if (floatIdx >= safeTotal - 1) {
+          floatIdx = safeTotal - 1;
+          dir = -1;
+        } else if (floatIdx <= 0) {
+          floatIdx = 0;
+          dir = 1;
+        }
+        const snapped = Math.round(floatIdx / step) * step;
+        const target = Math.max(0, Math.min(safeTotal - 1, snapped));
+        if (target !== lastDraw) {
+          let best = -1;
+          let bestDist = Infinity;
+          for (const key of frames.keys()) {
+            const d = Math.abs(key - target);
+            if (d < bestDist) {
+              bestDist = d;
+              best = key;
+            }
+          }
+          if (best !== -1) {
+            drawCover(ctx, frames.get(best)!, cw, ch);
+            lastDraw = target;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    window.addEventListener("resize", resize, { passive: true });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      abortControllers.forEach((c) => c.abort());
+      abortControllers.clear();
+      frames.forEach((f) => {
+        if (typeof ImageBitmap !== "undefined" && f instanceof ImageBitmap) {
+          try {
+            f.close();
+          } catch {
+            // ignore
+          }
+        }
+      });
+      frames.clear();
+    };
+  }, [useCanvasLoopFallback, getFramePath, totalFrames]);
+
+  useEffect(() => {
+    if (useCanvasLoopFallback) return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -111,29 +278,49 @@ export default function ScenicVideoCanvas({
 
     if (effectiveMode === "ambient") {
       let cancelled = false;
-      let retryCount = 0;
-      let retryTimer: ReturnType<typeof setTimeout> | null = null;
+      let startedMoving = false;
+      const initialTime = video.currentTime;
 
-      const scheduleRetry = () => {
-        if (cancelled || retryTimer !== null || retryCount >= 8) return;
-        retryCount += 1;
-        retryTimer = setTimeout(() => {
-          retryTimer = null;
-          startPlayback();
-        }, 350);
+      const triggerFallback = () => {
+        if (cancelled || startedMoving || !getFramePath) return;
+        setUseCanvasLoopFallback(true);
+      };
+
+      const markPlaying = () => {
+        if (video.currentTime > initialTime + AUTOPLAY_MIN_ADVANCE_SEC) {
+          startedMoving = true;
+        }
+      };
+
+      const handleMediaError = () => {
+        triggerFallback();
       };
 
       const startPlayback = () => {
         if (cancelled || document.hidden) return;
         forceMutedInlineProps(video, true);
-        if (!video.paused && video.readyState >= 2) return;
+        if (video.currentTime > initialTime + AUTOPLAY_MIN_ADVANCE_SEC) {
+          startedMoving = true;
+          return;
+        }
         const p = video.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
-            scheduleRetry();
+            // Browser actively blocked <video>.play() (e.g. NotAllowedError / Low Power Mode)
+            // -> immediately switch to zero-click autonomous <canvas> boomerang loop!
+            triggerFallback();
           });
         }
       };
+
+      const watchdog = setTimeout(() => {
+        if (
+          !startedMoving &&
+          video.currentTime <= initialTime + AUTOPLAY_MIN_ADVANCE_SEC
+        ) {
+          triggerFallback();
+        }
+      }, AUTOPLAY_CHECK_DELAY_MS);
 
       const handleVisibility = () => {
         if (document.hidden) {
@@ -143,7 +330,6 @@ export default function ScenicVideoCanvas({
         }
       };
 
-      // Force clean load + immediate autoplay (fixes React hydration/route-change stalled videos)
       if (video.readyState === 0) {
         video.load();
       }
@@ -151,16 +337,18 @@ export default function ScenicVideoCanvas({
       video.addEventListener("loadedmetadata", startPlayback);
       video.addEventListener("loadeddata", startPlayback);
       video.addEventListener("canplay", startPlayback);
-      video.addEventListener("canplaythrough", startPlayback);
+      video.addEventListener("timeupdate", markPlaying);
+      video.addEventListener("error", handleMediaError);
       document.addEventListener("visibilitychange", handleVisibility);
 
       return () => {
         cancelled = true;
-        if (retryTimer !== null) clearTimeout(retryTimer);
+        clearTimeout(watchdog);
         video.removeEventListener("loadedmetadata", startPlayback);
         video.removeEventListener("loadeddata", startPlayback);
         video.removeEventListener("canplay", startPlayback);
-        video.removeEventListener("canplaythrough", startPlayback);
+        video.removeEventListener("timeupdate", markPlaying);
+        video.removeEventListener("error", handleMediaError);
         document.removeEventListener("visibilitychange", handleVisibility);
         video.pause();
       };
@@ -277,34 +465,65 @@ export default function ScenicVideoCanvas({
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
     };
-  }, [effectiveMode, effectiveSrc, totalFrames, seamlessLoop, pixelsPerFrame]);
+  }, [
+    useCanvasLoopFallback,
+    effectiveMode,
+    effectiveSrc,
+    totalFrames,
+    getFramePath,
+    seamlessLoop,
+    pixelsPerFrame,
+  ]);
+
+  const layerPosClass = contained
+    ? "absolute inset-0 w-full h-full"
+    : "fixed inset-0 w-full h-[100dvh]";
 
   return (
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none"
+        className={`${layerPosClass} z-0 pointer-events-none`}
         style={{ backgroundColor: isDark ? darkPosterBg : lightPosterBg }}
       >
-        <video
-          key={`${effectiveMode}:${effectiveSrc}`}
-          ref={attachVideoRef}
-          src={effectiveSrc}
-          poster={posterUrl}
-          muted
-          playsInline
-          autoPlay={effectiveMode === "ambient"}
-          loop={effectiveMode === "ambient"}
-          preload="auto"
-          className="w-full h-full object-cover"
-          style={{ transform: "translateZ(0)" }}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterUrl}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover"
         />
+        {useCanvasLoopFallback ? (
+          <canvas
+            ref={canvasRef}
+            data-scenic-engine="canvas-loop-fallback"
+            className="absolute inset-0 w-full h-full block"
+            style={{ transform: "translateZ(0)" }}
+          />
+        ) : (
+          <video
+            key={`${effectiveMode}:${effectiveSrc}`}
+            ref={attachVideoRef}
+            data-scenic-engine={`video-${effectiveMode}`}
+            src={effectiveSrc}
+            poster={posterUrl}
+            muted
+            playsInline
+            autoPlay={effectiveMode === "ambient"}
+            loop={effectiveMode === "ambient"}
+            preload="auto"
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ transform: "translateZ(0)" }}
+          />
+        )}
       </div>
 
       {/* Atmosphere Veil */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-[1] pointer-events-none transition-colors duration-300"
+        className={`${layerPosClass} z-[1] pointer-events-none transition-colors duration-300`}
         style={{
           background: isDark ? darkVeil : lightVeil,
         }}

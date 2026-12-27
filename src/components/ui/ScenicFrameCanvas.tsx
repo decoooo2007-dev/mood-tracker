@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ScenicVideoCanvas from "@/components/ui/ScenicVideoCanvas";
 import {
   computeScenicTargetFrameFromScroll,
   SCENIC_DEFAULT_LERP_FACTOR,
@@ -121,11 +122,10 @@ export default function ScenicFrameCanvas({
   maxStepPerRaf = SCENIC_DEFAULT_MAX_STEP_PER_RAF,
 }: ScenicFrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
   const [useAmbientFallback, setUseAmbientFallback] = useState(false);
 
   // Detect unscrollable pages (/feedback, /login, /offline) and switch cleanly
-  // to continuous ambient loop when the scene provides ambientVideoSrc
+  // to continuous ambient loop (with zero-click canvas boomerang fallback)
   useEffect(() => {
     if (!ambientVideoSrc) {
       setUseAmbientFallback(false);
@@ -150,71 +150,6 @@ export default function ScenicFrameCanvas({
       window.removeEventListener("resize", updateScrollable);
     };
   }, [ambientVideoSrc]);
-
-  const attachAmbientVideoRef = (node: HTMLVideoElement | null) => {
-    ambientVideoRef.current = node;
-    if (!node) return;
-    node.defaultMuted = true;
-    node.muted = true;
-    node.playsInline = true;
-    node.autoplay = true;
-    node.loop = true;
-    node.volume = 0;
-    node.setAttribute("muted", "");
-    node.setAttribute("playsinline", "");
-    node.setAttribute("webkit-playsinline", "");
-    node.setAttribute("autoplay", "");
-    node.setAttribute("loop", "");
-  };
-
-  useEffect(() => {
-    if (!useAmbientFallback || !ambientVideoSrc) return;
-    const video = ambientVideoRef.current;
-    if (!video) return;
-
-    const prefersReduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      video.pause();
-      return;
-    }
-
-    let cancelled = false;
-    let retries = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const start = () => {
-      if (cancelled || document.hidden) return;
-      video.muted = true;
-      video.defaultMuted = true;
-      if (!video.paused && video.readyState >= 2) return;
-      const p = video.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          if (!cancelled && retries < 8 && timer === null) {
-            retries += 1;
-            timer = setTimeout(() => {
-              timer = null;
-              start();
-            }, 350);
-          }
-        });
-      }
-    };
-    if (video.readyState === 0) video.load();
-    start();
-    video.addEventListener("loadedmetadata", start);
-    video.addEventListener("loadeddata", start);
-    video.addEventListener("canplay", start);
-    return () => {
-      cancelled = true;
-      if (timer !== null) clearTimeout(timer);
-      video.removeEventListener("loadedmetadata", start);
-      video.removeEventListener("loadeddata", start);
-      video.removeEventListener("canplay", start);
-      video.pause();
-    };
-  }, [useAmbientFallback, ambientVideoSrc]);
 
   useEffect(() => {
     if (useAmbientFallback) return;
@@ -575,6 +510,23 @@ export default function ScenicFrameCanvas({
     maxStepPerRaf,
   ]);
 
+  if (useAmbientFallback && ambientVideoSrc) {
+    return (
+      <ScenicVideoCanvas
+        mode="ambient"
+        videoSrc={ambientVideoSrc}
+        posterUrl={posterUrl}
+        totalFrames={totalFrames}
+        getFramePath={getFramePath}
+        lightVeil={lightVeil}
+        darkVeil={darkVeil}
+        lightPosterBg={lightPosterBg}
+        darkPosterBg={darkPosterBg}
+        isDark={isDark}
+      />
+    );
+  }
+
   return (
     <>
       {/* Solid Backdrop + Real High-Priority Fallback Poster */}
@@ -594,30 +546,13 @@ export default function ScenicFrameCanvas({
         />
       </div>
 
-      {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas OR Ambient Fallback on Unscrollable Pages */}
-      {useAmbientFallback && ambientVideoSrc ? (
-        <video
-          key={`ambient-fallback:${ambientVideoSrc}`}
-          ref={attachAmbientVideoRef}
-          src={ambientVideoSrc}
-          poster={posterUrl}
-          muted
-          playsInline
-          autoPlay
-          loop
-          preload="auto"
-          aria-hidden="true"
-          className="fixed inset-0 w-full h-[100dvh] object-cover z-0 pointer-events-none"
-          style={{ transform: "translateZ(0)" }}
-        />
-      ) : (
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
-          style={{ transform: "translateZ(0)" }}
-        />
-      )}
+      {/* Scroll-Scrubbed Pre-Decoded GPU Bitmap Canvas */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
+        style={{ transform: "translateZ(0)" }}
+      />
 
       {/* Atmosphere Veil */}
       <div

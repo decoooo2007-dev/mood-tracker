@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Palette,
+  Layers,
 } from "lucide-react";
 import GlassBackground from "@/components/ui/GlassBackground";
 import Navigation from "@/components/ui/Navigation";
@@ -598,6 +599,28 @@ export default function SettingsPage() {
                   );
                 })}
               </div>
+
+              <Link
+                href="/scroll-lab"
+                className="mt-3 min-h-[48px] w-full px-3.5 py-2.5 rounded-xl recessed-well hover:opacity-95 transition-opacity flex items-center justify-between gap-3"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Layers className="w-4 h-4 shrink-0" style={{ color: "var(--accent-solid)" }} />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold theme-text-primary truncate">
+                      {isRtl ? "مختبر حركات التمرير" : "Scroll Choreography Lab"}
+                    </span>
+                    <span className="block text-[11px] theme-text-secondary truncate">
+                      {isRtl
+                        ? "خمسة أنماط احترافية على مشهد النيل والنخيل"
+                        : "5 production patterns on Nile Canal & Palms"}
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight
+                  className={`w-4 h-4 shrink-0 theme-text-muted ${isRtl ? "rotate-180" : ""}`}
+                />
+              </Link>
             </div>
           </div>
         </m.div>
