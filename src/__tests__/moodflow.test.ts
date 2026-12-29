@@ -929,9 +929,9 @@ describe("Track 2: Scenic Default Palette & BiDi Purity", () => {
     const { DEFAULT_PALETTE_ID, PALETTES, getPaletteById } = await import("@/lib/theme");
 
     expect(DEFAULT_PALETTE_ID).toBe(10);
-    expect(PALETTES).toHaveLength(15);
-    expect(PALETTES.slice(0, 7).map((p) => p.id)).toEqual([10, 12, 13, 14, 15, 9, 11]);
-    expect(PALETTES.slice(7).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
+    expect(PALETTES).toHaveLength(16);
+    expect(PALETTES.slice(0, 8).map((p) => p.id)).toEqual([10, 12, 13, 14, 15, 16, 9, 11]);
+    expect(PALETTES.slice(8).map((p) => p.id)).toEqual([4, 1, 2, 3, 5, 6, 7, 8]);
 
     expect(getPaletteById(10).nameEn).toBe("Mashrabiya Arcade & Fountain");
     expect(getPaletteById(10).isScenicCanvas).toBe(true);

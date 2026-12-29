@@ -43,10 +43,10 @@ describe("Scenic Courtyard Registry & 3-Mode Comparison Engine (v5.1)", () => {
     expect(getScenicSceneByPaletteId(4)).toBeNull();
     expect(getScenicSceneByPaletteId(999)).toBeNull();
     expect(Object.keys(SCENIC_SCENES).map(Number).sort((a, b) => a - b)).toEqual([
-      9, 10, 11, 12, 13, 14, 15,
+      9, 10, 11, 12, 13, 14, 15, 16,
     ]);
-    expect(PALETTES).toHaveLength(15);
-    expect(PALETTES.slice(0, 7).map((p) => p.id)).toEqual([10, 12, 13, 14, 15, 9, 11]);
+    expect(PALETTES).toHaveLength(16);
+    expect(PALETTES.slice(0, 8).map((p) => p.id)).toEqual([10, 12, 13, 14, 15, 16, 9, 11]);
   });
 
   it("ensures every scenic Arabic badge contains zero Latin characters", () => {

@@ -107,6 +107,8 @@ export default async function RootLayout({
                   document.documentElement.setAttribute('data-scenic', 'nile-canal-ambient');
                 } else if (p === '15') {
                   document.documentElement.setAttribute('data-scenic', 'olive-terrace-ambient');
+                } else if (p === '16') {
+                  document.documentElement.setAttribute('data-scenic', 'cloud-arches');
                 } else if (p === '9') {
                   document.documentElement.setAttribute('data-scenic', 'sunlit-terrace');
                 } else if (p === '11') {

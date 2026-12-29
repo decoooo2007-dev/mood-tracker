@@ -6,6 +6,7 @@ import {
 } from "@/lib/terrace-frames";
 
 export type ScenicSceneKey =
+  | "cloud-arches"
   | "mashrabiya-arcade"
   | "nile-canal"
   | "nile-canal-ambient"
@@ -138,6 +139,9 @@ export function stepScenicFrame(
   return currentFrame + step;
 }
 
+const CLOUD_ARCHES_FRAME_DIR = "/media/cloud_arches";
+const CLOUD_ARCHES_TOTAL_FRAMES = 240;
+
 const MASHRABIYA_FRAME_DIR = "/media/mashrabiya_arcade";
 const MASHRABIYA_TOTAL_FRAMES = 240;
 
@@ -149,6 +153,9 @@ const OLIVE_TERRACE_TOTAL_FRAMES = 240;
 
 const TRIPLE_ARCHES_FRAME_DIR = "/media/triple_arches";
 const TRIPLE_ARCHES_TOTAL_FRAMES = 240;
+
+const getCloudArchesFramePath = (index: number): string =>
+  getScenicFramePath(CLOUD_ARCHES_FRAME_DIR, CLOUD_ARCHES_TOTAL_FRAMES, index);
 
 const getMashrabiyaFramePath = (index: number): string =>
   getScenicFramePath(MASHRABIYA_FRAME_DIR, MASHRABIYA_TOTAL_FRAMES, index);
@@ -163,6 +170,28 @@ const getTripleArchesFramePath = (index: number): string =>
   getScenicFramePath(TRIPLE_ARCHES_FRAME_DIR, TRIPLE_ARCHES_TOTAL_FRAMES, index);
 
 export const SCENIC_SCENES: Record<number, ScenicSceneConfig> = {
+  16: {
+    id: "cloud-arches",
+    paletteId: 16,
+    renderMode: "video-ambient",
+    totalFrames: CLOUD_ARCHES_TOTAL_FRAMES,
+    reducedFrameIndex: 119,
+    posterUrl: "/media/cloud_arches/poster_23_cloud_arches.jpg",
+    frameDir: CLOUD_ARCHES_FRAME_DIR,
+    videoSrc: "/media/cloud_arches/ambient_loop.mp4?v=1",
+    getFramePath: getCloudArchesFramePath,
+    lightPosterBg: "#e3ecf2",
+    darkPosterBg: "#0f1720",
+    lightVeil:
+      "linear-gradient(180deg, rgba(235,244,250,0.34) 0%, rgba(246,249,252,0.16) 46%, rgba(232,226,214,0.42) 100%)",
+    darkVeil:
+      "linear-gradient(180deg, rgba(11,18,26,0.70) 0%, rgba(16,24,33,0.56) 48%, rgba(10,15,22,0.78) 100%)",
+    showSkyHalo: true,
+    pingPong: false,
+    seamlessLoop: true,
+    badgeEn: "Live Loop",
+    badgeAr: "فيديو مستمر",
+  },
   10: {
     id: "mashrabiya-arcade",
     paletteId: 10,
