@@ -1,0 +1,62 @@
+[
+    {
+        "id":  "quran-13-28",
+        "verseKey":  "13:28",
+        "textAr":  "ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ",
+        "textEn":  "Those who have believed and whose hearts are assured by the remembrance of Allāh. Unquestionably, by the remembrance of Allāh hearts are assured.",
+        "sourceAr":  "سورة الرعد: ٢٨",
+        "sourceEn":  "Surah Ar-Ra\u0027d 13:28",
+        "uthmaniSha256":  "20aacc0eaaf3ca321a74f0e8fb28f18d32c351281e0f89af711a6807fa825906",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/13:28?fields=text_uthmani"
+    },
+    {
+        "id":  "quran-94-5",
+        "verseKey":  "94:5",
+        "textAr":  "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "textEn":  "For indeed, with hardship [will be] ease [i.e., relief].",
+        "sourceAr":  "سورة الشرح: ٥",
+        "sourceEn":  "Surah Ash-Sharh 94:5",
+        "uthmaniSha256":  "46d6e18e05512d5f0fcb4c35e4af2aaece5db115e0a1a3681510ceeb6f09724e",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/94:5?fields=text_uthmani"
+    },
+    {
+        "id":  "quran-94-6",
+        "verseKey":  "94:6",
+        "textAr":  "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "textEn":  "Indeed, with hardship [will be] ease.",
+        "sourceAr":  "سورة الشرح: ٦",
+        "sourceEn":  "Surah Ash-Sharh 94:6",
+        "uthmaniSha256":  "abb0d076396621c83d5a91f74e71dd0383df4816b428d44abfb0da0a9e998aab",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/94:6?fields=text_uthmani"
+    },
+    {
+        "id":  "quran-16-18",
+        "verseKey":  "16:18",
+        "textAr":  "وَإِن تَعُدُّوا۟ نِعْمَةَ ٱللَّهِ لَا تُحْصُوهَآ ۗ إِنَّ ٱللَّهَ لَغَفُورٌ رَّحِيمٌ",
+        "textEn":  "And if you should count the favors of Allāh, you could not enumerate them. Indeed, Allāh is Forgiving and Merciful.",
+        "sourceAr":  "سورة النحل: ١٨",
+        "sourceEn":  "Surah An-Nahl 16:18",
+        "uthmaniSha256":  "f1d89645411afc482abcf712adf46407cf5cdd28e2862d4ff87337033adb2082",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/16:18?fields=text_uthmani"
+    },
+    {
+        "id":  "quran-14-34",
+        "verseKey":  "14:34",
+        "textAr":  "وَءَاتَىٰكُم مِّن كُلِّ مَا سَأَلْتُمُوهُ ۚ وَإِن تَعُدُّوا۟ نِعْمَتَ ٱللَّهِ لَا تُحْصُوهَآ ۗ إِنَّ ٱلْإِنسَـٰنَ لَظَلُومٌ كَفَّارٌ",
+        "textEn":  "And He gave you from all you asked of Him. And if you should count the favor [i.e., blessings] of Allāh, you could not enumerate them. Indeed, mankind is [generally] most unjust and ungrateful.",
+        "sourceAr":  "سورة إبراهيم: ٣٤",
+        "sourceEn":  "Surah Ibrahim 14:34",
+        "uthmaniSha256":  "86b12676a35aae6286789245687a4ee8e24b0a4365586254e14a198463a24b93",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/14:34?fields=text_uthmani"
+    },
+    {
+        "id":  "quran-65-3",
+        "verseKey":  "65:3",
+        "textAr":  "وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ ۚ إِنَّ ٱللَّهَ بَـٰلِغُ أَمْرِهِۦ ۚ قَدْ جَعَلَ ٱللَّهُ لِكُلِّ شَىْءٍ قَدْرًا",
+        "textEn":  "And will provide for him from where he does not expect. And whoever relies upon Allāh - then He is sufficient for him. Indeed, Allāh will accomplish His purpose. Allāh has already set for everything a [decreed] extent.",
+        "sourceAr":  "سورة الطلاق: ٣",
+        "sourceEn":  "Surah At-Talaq 65:3",
+        "uthmaniSha256":  "890bbe80adfc5787b59441ec562eb0f9e9de1377e6d21fa9ee355b4ee3e23810",
+        "corpusUrl":  "https://api.quran.com/api/v4/verses/by_key/65:3?fields=text_uthmani"
+    }
+]

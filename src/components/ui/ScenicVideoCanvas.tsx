@@ -30,6 +30,21 @@ const LOOP_CROSSFADE_FRAMES = 16; // ~0.67s one-way tail->head dissolve
 const AUTOPLAY_CHECK_DELAY_MS = 1200;
 const AUTOPLAY_MIN_ADVANCE_SEC = 0.05;
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+function isConstrainedConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (navigator as Navigator & { connection?: NetworkInformationLike })
+    .connection;
+  if (!conn) return false;
+  if (conn.saveData === true) return true;
+  const eff = (conn.effectiveType || "").toLowerCase();
+  return eff === "slow-2g" || eff === "2g" || eff === "3g";
+}
+
 function forceMutedInlineProps(video: HTMLVideoElement, loop: boolean): void {
   video.defaultMuted = true;
   video.muted = true;
@@ -90,7 +105,36 @@ export default function ScenicVideoCanvas({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unscrollable, setUnscrollable] = useState(false);
+  const [staticOnly, setStaticOnly] = useState(true);
   const [useCanvasLoopFallback, setUseCanvasLoopFallback] = useState(false);
+  const [useCssDriftFallback, setUseCssDriftFallback] = useState(false);
+
+  useEffect(() => {
+    const hasMatchMedia = typeof window.matchMedia === "function";
+    const mql = hasMatchMedia
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+    const updateStaticOnly = () => {
+      setStaticOnly(Boolean(mql?.matches) || isConstrainedConnection());
+    };
+    updateStaticOnly();
+    if (mql) {
+      if (typeof mql.addEventListener === "function") {
+        mql.addEventListener("change", updateStaticOnly);
+      } else if (typeof mql.addListener === "function") {
+        mql.addListener(updateStaticOnly);
+      }
+    }
+    return () => {
+      if (mql) {
+        if (typeof mql.removeEventListener === "function") {
+          mql.removeEventListener("change", updateStaticOnly);
+        } else if (typeof mql.removeListener === "function") {
+          mql.removeListener(updateStaticOnly);
+        }
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== "scrub" || !ambientVideoSrc) {
@@ -119,9 +163,10 @@ export default function ScenicVideoCanvas({
   const effectiveSrc =
     effectiveMode === "ambient" && ambientVideoSrc ? ambientVideoSrc : videoSrc;
 
-  // Reset fallback cleanly when source changes
+  // Reset fallbacks cleanly when source changes
   useEffect(() => {
     setUseCanvasLoopFallback(false);
+    setUseCssDriftFallback(false);
   }, [effectiveMode, effectiveSrc]);
 
   const attachVideoRef = useCallback(
@@ -133,9 +178,17 @@ export default function ScenicVideoCanvas({
     [effectiveMode]
   );
 
-  // Autonomous zero-click canvas boomerang loop ONLY if browser blocks <video>.play()
+  // Autonomous zero-click canvas one-way loop ONLY if browser blocks <video>.play()
   useEffect(() => {
-    if (!useCanvasLoopFallback || !getFramePath || totalFrames <= 1) return;
+    if (
+      staticOnly ||
+      useCssDriftFallback ||
+      !useCanvasLoopFallback ||
+      !getFramePath ||
+      totalFrames <= 1
+    ) {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -147,7 +200,7 @@ export default function ScenicVideoCanvas({
     if (prefersReduced) return;
 
     const safeTotal = Math.floor(totalFrames);
-    const step = 2; // lightweight 120-frame boomerang (~2.2 MB on Nile Canal)
+    const step = 2; // lightweight 120-frame one-way loop (~2.2 MB on Nile Canal)
     const frames = new Map<number, ImageBitmap | HTMLImageElement>();
     const abortControllers = new Set<AbortController>();
     let cancelled = false;
@@ -224,7 +277,7 @@ export default function ScenicVideoCanvas({
       const dt = Math.min(0.1, (now - prevTime) / 1000);
       prevTime = now;
       if (!document.hidden && frames.size > 0) {
-        // Strictly one-way forward loop with seamless tail->head alpha dissolve (NO boomerang reverse)
+        // Strictly one-way forward loop with seamless tail->head alpha dissolve
         floatIdx = (floatIdx + dt * LOOP_FPS) % effectiveLoopLen;
         const primaryRaw = LOOP_CROSSFADE_FRAMES + floatIdx;
         const primarySnapped = Math.min(
@@ -284,10 +337,16 @@ export default function ScenicVideoCanvas({
       });
       frames.clear();
     };
-  }, [useCanvasLoopFallback, getFramePath, totalFrames]);
+  }, [
+    staticOnly,
+    useCssDriftFallback,
+    useCanvasLoopFallback,
+    getFramePath,
+    totalFrames,
+  ]);
 
   useEffect(() => {
-    if (useCanvasLoopFallback) return;
+    if (staticOnly || useCssDriftFallback || useCanvasLoopFallback) return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -306,16 +365,26 @@ export default function ScenicVideoCanvas({
     if (effectiveMode === "ambient") {
       let cancelled = false;
       let startedMoving = false;
+      let watchdog: ReturnType<typeof setTimeout> | null = null;
       const initialTime = video.currentTime;
+
+      const clearWatchdog = () => {
+        if (watchdog !== null) {
+          clearTimeout(watchdog);
+          watchdog = null;
+        }
+      };
 
       const triggerFallback = () => {
         if (cancelled || startedMoving || !getFramePath) return;
+        clearWatchdog();
         setUseCanvasLoopFallback(true);
       };
 
       const markPlaying = () => {
         if (video.currentTime > initialTime + AUTOPLAY_MIN_ADVANCE_SEC) {
           startedMoving = true;
+          clearWatchdog();
         }
       };
 
@@ -328,39 +397,72 @@ export default function ScenicVideoCanvas({
         forceMutedInlineProps(video, true);
         if (video.currentTime > initialTime + AUTOPLAY_MIN_ADVANCE_SEC) {
           startedMoving = true;
+          clearWatchdog();
           return;
         }
         const p = video.play();
         if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            // Browser actively blocked <video>.play() (e.g. NotAllowedError / Low Power Mode)
-            // -> immediately switch to zero-click autonomous <canvas> boomerang loop!
+          p.catch((err: unknown) => {
+            const errName =
+              err && typeof err === "object" && "name" in err
+                ? String((err as { name?: unknown }).name)
+                : "";
+            // Fast palette switches abort pending play() promises — never fall back on AbortError
+            if (errName === "AbortError") {
+              return;
+            }
+            const isCoarsePointer =
+              hasMatchMedia && window.matchMedia("(pointer: coarse)").matches;
+            if (errName === "NotAllowedError" && isCoarsePointer) {
+              // Mobile / iOS Low Power Mode: low-amplitude CSS drift over poster instead of WebP frame loop
+              if (!cancelled && !startedMoving) {
+                clearWatchdog();
+                setUseCssDriftFallback(true);
+              }
+              return;
+            }
+            // Desktop pointer: fine or genuine decode/media error -> switch to one-way canvas loop
             triggerFallback();
           });
         }
       };
 
-      const watchdog = setTimeout(() => {
-        if (
-          !startedMoving &&
-          video.currentTime <= initialTime + AUTOPLAY_MIN_ADVANCE_SEC
-        ) {
-          triggerFallback();
+      const armWatchdog = () => {
+        if (cancelled || document.hidden || startedMoving || watchdog !== null) {
+          return;
         }
-      }, AUTOPLAY_CHECK_DELAY_MS);
+        watchdog = setTimeout(() => {
+          watchdog = null;
+          if (cancelled || document.hidden) return;
+          if (
+            !startedMoving &&
+            video.currentTime <= initialTime + AUTOPLAY_MIN_ADVANCE_SEC
+          ) {
+            triggerFallback();
+          }
+        }, AUTOPLAY_CHECK_DELAY_MS);
+      };
 
       const handleVisibility = () => {
         if (document.hidden) {
+          clearWatchdog();
           video.pause();
         } else {
+          if (video.readyState === 0) {
+            video.load();
+          }
           startPlayback();
+          armWatchdog();
         }
       };
 
-      if (video.readyState === 0) {
-        video.load();
+      if (!document.hidden) {
+        if (video.readyState === 0) {
+          video.load();
+        }
+        startPlayback();
+        armWatchdog();
       }
-      startPlayback();
       video.addEventListener("loadedmetadata", startPlayback);
       video.addEventListener("loadeddata", startPlayback);
       video.addEventListener("canplay", startPlayback);
@@ -370,7 +472,7 @@ export default function ScenicVideoCanvas({
 
       return () => {
         cancelled = true;
-        clearTimeout(watchdog);
+        clearWatchdog();
         video.removeEventListener("loadedmetadata", startPlayback);
         video.removeEventListener("loadeddata", startPlayback);
         video.removeEventListener("canplay", startPlayback);
@@ -493,6 +595,8 @@ export default function ScenicVideoCanvas({
       window.removeEventListener("resize", handleResize);
     };
   }, [
+    staticOnly,
+    useCssDriftFallback,
     useCanvasLoopFallback,
     effectiveMode,
     effectiveSrc,
@@ -504,13 +608,13 @@ export default function ScenicVideoCanvas({
 
   const layerPosClass = contained
     ? "absolute inset-0 w-full h-full"
-    : "fixed inset-0 w-full h-[100dvh]";
+    : "fixed inset-0 w-full h-[100svh]";
 
   return (
     <>
       <div
         aria-hidden="true"
-        className={`${layerPosClass} z-0 pointer-events-none`}
+        className={`${layerPosClass} z-0 pointer-events-none overflow-hidden`}
         style={{ backgroundColor: isDark ? darkPosterBg : lightPosterBg }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -520,9 +624,11 @@ export default function ScenicVideoCanvas({
           aria-hidden="true"
           decoding="async"
           fetchPriority="high"
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover${
+            !staticOnly && useCssDriftFallback ? " mf-poster-drift" : ""
+          }`}
         />
-        {useCanvasLoopFallback ? (
+        {staticOnly || useCssDriftFallback ? null : useCanvasLoopFallback ? (
           <canvas
             ref={canvasRef}
             data-scenic-engine="canvas-loop-fallback"

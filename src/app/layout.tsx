@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import {
   Alexandria,
+  Amiri_Quran,
   Plus_Jakarta_Sans,
   Readex_Pro,
 } from "next/font/google";
@@ -31,6 +32,14 @@ const readexPro = Readex_Pro({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-readex",
+  display: "swap",
+  preload: false,
+});
+
+const amiriQuran = Amiri_Quran({
+  subsets: ["arabic"],
+  weight: ["400"],
+  variable: "--font-quran",
   display: "swap",
   preload: false,
 });
@@ -78,7 +87,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable}`}
+      className={`light ${plusJakarta.variable} ${alexandria.variable} ${readexPro.variable} ${amiriQuran.variable}`}
       data-scenic="mashrabiya-arcade"
       suppressHydrationWarning
     >

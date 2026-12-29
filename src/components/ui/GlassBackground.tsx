@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getStoredAppearance } from "@/lib/theme";
+import { DEFAULT_PALETTE_ID, getStoredAppearance } from "@/lib/theme";
 import ScenicFrameCanvas from "@/components/ui/ScenicFrameCanvas";
 import ScenicVideoCanvas from "@/components/ui/ScenicVideoCanvas";
-import { getScenicSceneByPaletteId } from "@/lib/scenic-scenes";
+import { getScenicSceneByPaletteId, SCENIC_SCENES } from "@/lib/scenic-scenes";
 
 interface GlassBackgroundProps {
   children: React.ReactNode;
@@ -46,6 +46,7 @@ export default function GlassBackground({
   const activeScene = appearance
     ? getScenicSceneByPaletteId(appearance.paletteId)
     : null;
+  const defaultScene = SCENIC_SCENES[DEFAULT_PALETTE_ID];
   const isScenic = appearance === null || activeScene !== null;
 
   // Desktop Crystal Pearl spotlight (disabled for scenic frame canvases to save CPU)
@@ -132,8 +133,31 @@ export default function GlassBackground({
   }, [isScenic]);
 
   return (
-    <div className="min-h-[100dvh] w-full relative overflow-x-clip">
-      {appearance === null ? null : activeScene ? (
+    <div className="min-h-[100svh] w-full relative overflow-x-clip">
+      {appearance === null ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 w-full h-[100svh] z-0 pointer-events-none"
+            style={{ backgroundColor: defaultScene.lightPosterBg }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={defaultScene.posterUrl}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              fetchPriority="high"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 w-full h-[100svh] z-[1] pointer-events-none"
+            style={{ background: defaultScene.lightVeil }}
+          />
+        </>
+      ) : activeScene ? (
         activeScene.renderMode !== "frames" && activeScene.videoSrc ? (
           <ScenicVideoCanvas
             key={activeScene.id}

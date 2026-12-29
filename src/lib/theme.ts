@@ -933,6 +933,7 @@ export function applyAppearanceTokens(
   }
 
   const isCoastalLight = pal.scenicKey === "sunlit-terrace" && isLight;
+  const isCloudArchesLight = pal.scenicKey === "cloud-arches" && isLight;
   const isNileLight =
     (pal.scenicKey === "nile-canal" || pal.scenicKey === "nile-canal-ambient") &&
     isLight;
@@ -955,6 +956,8 @@ export function applyAppearanceTokens(
       ? "#162d2a"
       : isOliveLight
       ? "#232a20"
+      : isCloudArchesLight
+      ? "#1b2e3a"
       : isCoastalLight
       ? "#0f3142"
       : isLight
@@ -969,6 +972,8 @@ export function applyAppearanceTokens(
       ? "#32524d"
       : isOliveLight
       ? "#44503e"
+      : isCloudArchesLight
+      ? "#3b5566"
       : isCoastalLight
       ? "#2a5366"
       : isLight
@@ -983,6 +988,8 @@ export function applyAppearanceTokens(
       ? "#52716b"
       : isOliveLight
       ? "#63705b"
+      : isCloudArchesLight
+      ? "#5d7686"
       : isCoastalLight
       ? "#4b7283"
       : isLight
@@ -993,7 +1000,7 @@ export function applyAppearanceTokens(
     "--border-color",
     isCourtyardLight || isNileLight || isOliveLight
       ? "rgba(255, 252, 246, 0.94)"
-      : isCoastalLight
+      : isCloudArchesLight || isCoastalLight
       ? "rgba(255, 255, 255, 0.94)"
       : isLight
       ? "rgba(255, 255, 255, 0.90)"

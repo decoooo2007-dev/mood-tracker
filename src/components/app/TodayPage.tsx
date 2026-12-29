@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useDeferredValue } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { m, AnimatePresence } from "framer-motion";
+import { m, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import { useSyncStore } from "@/hooks/useSyncStore";
 import { useAuth, useLanguage } from "@/lib/providers";
 import {
@@ -49,6 +49,7 @@ import Disclaimer from "@/components/ui/Disclaimer";
 import BreathingExerciseModal from "@/components/ui/BreathingExerciseModal";
 import AchievementBadges from "@/components/ui/AchievementBadges";
 import MembershipBadge from "@/components/ui/MembershipBadge";
+import DailyReflectionCard from "@/components/app/DailyReflectionCard";
 
 // Dynamic import for Recharts with ssr: false
 const DynamicWeeklyChart = dynamic(
@@ -164,7 +165,25 @@ export default function TodayPage() {
 
   // Lazy mount Recharts only when scrolled near viewport (0 CLS)
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
+  const journalTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [shouldRenderWeeklyChart, setShouldRenderWeeklyChart] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  const { scrollY } = useScroll();
+  const headerScale = useTransform(scrollY, [0, 220], [1, 0.94]);
+  const headerOpacity = useTransform(scrollY, [0, 220], [1, 0.35]);
+  const headerY = useTransform(scrollY, [0, 220], [0, -18]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const el = chartContainerRef.current;
@@ -220,6 +239,27 @@ export default function TodayPage() {
     setSelectedMood(index);
     const chosen = moodOptions[index]?.label || null;
     dispatchAppearanceChange(chosen);
+  };
+
+  const handleUseReflectionInNote = (formatted: string) => {
+    setJournalText((prev) =>
+      prev.trim() ? `${prev.trim()}\n\n${formatted}` : formatted
+    );
+    if (selectedMood === null) {
+      handleSelectMood(1);
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = journalTextareaRef.current;
+        if (el) {
+          el.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "center",
+          });
+          el.focus({ preventScroll: true });
+        }
+      });
+    });
   };
 
   const moodPrompts = useMemo(() => {
@@ -539,28 +579,41 @@ export default function TodayPage() {
           </div>
         </m.div>
 
-        {/* 2. Header Greeting */}
+        {/* 2. Header Greeting (non-gating scroll-linked polish) */}
         <m.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-7"
+          style={
+            prefersReducedMotion
+              ? undefined
+              : {
+                  scale: headerScale,
+                  opacity: headerOpacity,
+                  y: headerY,
+                  transformOrigin: "center top",
+                }
+          }
+          className="text-center mb-7 will-change-transform"
         >
           <m.div
-            className="inline-flex items-center gap-2 px-4 py-1.5 glass rounded-full mb-3"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
           >
-            <Sparkles className="w-4 h-4" style={{ color: "var(--accent-solid)" }} />
-            <span className="text-xs theme-text-secondary font-medium">
-              {stats.currentStreak > 0 ? t("greeting.streak") : t("greeting.start")}
-            </span>
-            {stats.currentStreak > 0 && <Flame className="w-4 h-4 text-orange-400 flame-animated" />}
+            <m.div
+              className="inline-flex items-center gap-2 px-4 py-1.5 glass rounded-full mb-3"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <Sparkles className="w-4 h-4" style={{ color: "var(--accent-solid)" }} />
+              <span className="text-xs theme-text-secondary font-medium">
+                {stats.currentStreak > 0 ? t("greeting.streak") : t("greeting.start")}
+              </span>
+              {stats.currentStreak > 0 && <Flame className="w-4 h-4 text-orange-400 flame-animated" />}
+            </m.div>
+            <h1 className="text-3xl md:text-4xl font-bold theme-text-primary mb-2">
+              {t("greeting.feeling")}
+            </h1>
+            <p className="theme-text-secondary text-sm">{t("greeting.moment")}</p>
           </m.div>
-          <h1 className="text-3xl md:text-4xl font-bold theme-text-primary mb-2">
-            {t("greeting.feeling")}
-          </h1>
-          <p className="theme-text-secondary text-sm">{t("greeting.moment")}</p>
         </m.div>
 
         {/* 3. Mood Selector Card */}
@@ -832,6 +885,7 @@ export default function TodayPage() {
                   )}
 
                   <textarea
+                    ref={journalTextareaRef}
                     value={journalText}
                     onChange={(e) => setJournalText(e.target.value)}
                     placeholder={t("entry.journal")}
@@ -858,6 +912,9 @@ export default function TodayPage() {
             )}
           </AnimatePresence>
         </m.div>
+
+        {/* Daily Reflection & Scripture Card (Zero-Scroll-Gate: sits below check-in) */}
+        <DailyReflectionCard onUseInNote={handleUseReflectionInNote} />
 
         {/* 4. Live Sentiment & 8-Dimension Trait Insight Card */}
         <AnimatePresence>
@@ -1002,7 +1059,8 @@ export default function TodayPage() {
               initial={{ opacity: 0, y: 20, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20, scale: 0.9 }}
-              className="fixed top-8 left-1/2 -translate-x-1/2 z-50 px-6 py-3 backdrop-blur-xl bg-emerald-500/90 text-white keep-white rounded-full border border-white/20 shadow-2xl flex items-center gap-2"
+              className="fixed top-8 left-1/2 -translate-x-1/2 z-50 px-6 py-3 glass-strong text-white keep-white rounded-full border border-white/20 shadow-2xl flex items-center gap-2"
+              style={{ backgroundColor: "rgba(16, 185, 129, 0.92)" }}
             >
               <Sparkles className="w-5 h-5 text-white" />
               <span className="font-medium text-sm">{t("entry.saved")}</span>

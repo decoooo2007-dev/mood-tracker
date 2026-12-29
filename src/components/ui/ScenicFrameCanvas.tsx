@@ -48,7 +48,7 @@ function isConstrainedConnection(): boolean {
   if (!conn) return false;
   if (conn.saveData === true) return true;
   const eff = (conn.effectiveType || "").toLowerCase();
-  return eff === "slow-2g" || eff === "2g";
+  return eff === "slow-2g" || eff === "2g" || eff === "3g";
 }
 
 function getSourceDimensions(src: DecodedFrame): { w: number; h: number } {
@@ -125,13 +125,22 @@ export default function ScenicFrameCanvas({
   const [useAmbientFallback, setUseAmbientFallback] = useState(false);
 
   // Detect unscrollable pages (/feedback, /login, /offline) and switch cleanly
-  // to continuous ambient loop (with zero-click canvas boomerang fallback)
+  // to continuous ambient loop (with zero-click canvas one-way loop fallback),
+  // unless reduced motion or a constrained connection is active.
   useEffect(() => {
     if (!ambientVideoSrc) {
       setUseAmbientFallback(false);
       return;
     }
+    const hasMatchMedia = typeof window.matchMedia === "function";
+    const mql = hasMatchMedia
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
     const updateScrollable = () => {
+      if (mql?.matches || isConstrainedConnection()) {
+        setUseAmbientFallback(false);
+        return;
+      }
       const maxScroll = Math.max(
         0,
         document.documentElement.scrollHeight - window.innerHeight
@@ -139,6 +148,13 @@ export default function ScenicFrameCanvas({
       setUseAmbientFallback(maxScroll <= 4);
     };
     updateScrollable();
+    if (mql) {
+      if (typeof mql.addEventListener === "function") {
+        mql.addEventListener("change", updateScrollable);
+      } else if (typeof mql.addListener === "function") {
+        mql.addListener(updateScrollable);
+      }
+    }
     const ro =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(updateScrollable)
@@ -146,6 +162,13 @@ export default function ScenicFrameCanvas({
     ro?.observe(document.documentElement);
     window.addEventListener("resize", updateScrollable, { passive: true });
     return () => {
+      if (mql) {
+        if (typeof mql.removeEventListener === "function") {
+          mql.removeEventListener("change", updateScrollable);
+        } else if (typeof mql.removeListener === "function") {
+          mql.removeListener(updateScrollable);
+        }
+      }
       ro?.disconnect();
       window.removeEventListener("resize", updateScrollable);
     };
@@ -532,7 +555,7 @@ export default function ScenicFrameCanvas({
       {/* Solid Backdrop + Real High-Priority Fallback Poster */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none"
+        className="fixed inset-0 w-full h-[100svh] z-0 pointer-events-none"
         style={{ backgroundColor: isDark ? darkPosterBg : lightPosterBg }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -550,14 +573,14 @@ export default function ScenicFrameCanvas({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-0 pointer-events-none block"
+        className="fixed inset-0 w-full h-[100svh] z-0 pointer-events-none block"
         style={{ transform: "translateZ(0)" }}
       />
 
       {/* Atmosphere Veil */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-full h-[100dvh] z-[1] pointer-events-none transition-colors duration-300"
+        className="fixed inset-0 w-full h-[100svh] z-[1] pointer-events-none transition-colors duration-300"
         style={{
           background: isDark ? darkVeil : lightVeil,
         }}

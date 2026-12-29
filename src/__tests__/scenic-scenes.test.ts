@@ -14,12 +14,13 @@ import {
 import { PALETTES } from "@/lib/theme";
 
 describe("Scenic Courtyard Registry & 3-Mode Comparison Engine (v5.1)", () => {
-  it("resolves configs for all 7 scenic palettes across frames, video-scrub, and video-ambient modes", () => {
+  it("resolves configs for all 8 scenic palettes across frames, video-scrub, and video-ambient modes", () => {
     const mashrabiya = getScenicSceneByPaletteId(10);
     const nileFrames = getScenicSceneByPaletteId(12);
     const oliveScrub = getScenicSceneByPaletteId(13);
     const nileAmbient = getScenicSceneByPaletteId(14);
     const oliveAmbient = getScenicSceneByPaletteId(15);
+    const cloudArches = getScenicSceneByPaletteId(16);
     const terrace = getScenicSceneByPaletteId(9);
     const arches = getScenicSceneByPaletteId(11);
 
@@ -35,6 +36,12 @@ describe("Scenic Courtyard Registry & 3-Mode Comparison Engine (v5.1)", () => {
 
     expect(oliveAmbient?.renderMode).toBe("video-ambient");
     expect(oliveAmbient?.videoSrc).toBe("/media/olive_terrace/ambient_loop.mp4?v=oneway2");
+
+    expect(cloudArches?.id).toBe("cloud-arches");
+    expect(cloudArches?.renderMode).toBe("video-ambient");
+    expect(cloudArches?.videoSrc).toBe("/media/cloud_arches/ambient_loop.mp4?v=1");
+    expect(cloudArches?.seamlessLoop).toBe(true);
+    expect(cloudArches?.pingPong).toBe(false);
 
     expect(terrace?.renderMode).toBe("frames");
     expect(terrace?.showSkyHalo).toBe(true);

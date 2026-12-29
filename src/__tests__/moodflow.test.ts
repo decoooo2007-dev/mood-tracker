@@ -1158,7 +1158,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(hasTierAccess("free", "lifetime", false)).toBe(true);
     const freePrePaywall = getTierCapabilities("free", false);
     expect(freePrePaywall.paywallActive).toBe(false);
-    expect(freePrePaywall.paletteLimit).toBe(15);
+    expect(freePrePaywall.paletteLimit).toBe(16);
     expect(freePrePaywall.heatmapMaxDays).toBe(365);
     expect(freePrePaywall.futureModulesIncluded).toBe(true);
     expect(freePrePaywall.founderBoardFlair).toBe(false);
@@ -1183,7 +1183,7 @@ describe("Subscription Tiers, Entitlements & BiDi Purity (Pre-Payment Architectu
     expect(freeCaps.streakShieldsPerMonth).toBe(0);
 
     const monthlyCaps = getTierCapabilities("monthly", true);
-    expect(monthlyCaps.paletteLimit).toBe(15);
+    expect(monthlyCaps.paletteLimit).toBe(16);
     expect(monthlyCaps.customTagsLimit).toBe(Number.POSITIVE_INFINITY);
     expect(monthlyCaps.heatmapMaxDays).toBe(90);
     expect(monthlyCaps.weeklyDeepReflectionLimit).toBe(3);

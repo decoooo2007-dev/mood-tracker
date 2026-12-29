@@ -344,7 +344,7 @@ describe("JWT signing & verification (src/lib/jwt.ts)", () => {
     });
     const parts = token.split(".");
     const tamperedSig =
-      parts[2].slice(0, -1) + (parts[2].endsWith("a") ? "b" : "a");
+      (parts[2][0] === "A" ? "B" : "A") + parts[2].slice(1);
     expect(
       await verifySessionToken(`${parts[0]}.${parts[1]}.${tamperedSig}`)
     ).toBeNull();
