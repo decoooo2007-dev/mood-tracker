@@ -29,7 +29,7 @@ import { getStoredAppearance } from "@/lib/theme";
 type ChoreographyMode = "stack" | "tunnel" | "mask" | "story" | "horizontal";
 
 const NILE_SCENE = SCENIC_SCENES[12];
-const NILE_AMBIENT_VIDEO = "/media/nile_canal/ambient_loop.mp4";
+const NILE_AMBIENT_VIDEO = "/media/nile_canal/ambient_loop.mp4?v=oneway2";
 
 interface ChapterItem {
   id: string;

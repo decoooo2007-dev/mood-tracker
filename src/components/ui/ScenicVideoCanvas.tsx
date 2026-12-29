@@ -26,6 +26,7 @@ export interface ScenicVideoCanvasProps {
 
 const TIME_SNAP_EPSILON = 0.004;
 const LOOP_FPS = 24;
+const LOOP_CROSSFADE_FRAMES = 16; // ~0.67s one-way tail->head dissolve
 const AUTOPLAY_CHECK_DELAY_MS = 1200;
 const AUTOPLAY_MIN_ADVANCE_SEC = 0.05;
 
@@ -152,9 +153,8 @@ export default function ScenicVideoCanvas({
     let cancelled = false;
     let cw = 0;
     let ch = 0;
-    let lastDraw = -1;
+    let lastDrawKey = "";
     let floatIdx = 0;
-    let dir = 1;
     let prevTime = performance.now();
     let rafId = 0;
 
@@ -204,34 +204,61 @@ export default function ScenicVideoCanvas({
     };
     pump();
 
+    const findNearest = (targetIdx: number): number => {
+      let best = -1;
+      let bestDist = Infinity;
+      for (const key of frames.keys()) {
+        const d = Math.abs(key - targetIdx);
+        if (d < bestDist) {
+          bestDist = d;
+          best = key;
+        }
+      }
+      return best;
+    };
+
+    const effectiveLoopLen = Math.max(1, safeTotal - LOOP_CROSSFADE_FRAMES);
+
     const tick = (now: number) => {
       if (cancelled) return;
       const dt = Math.min(0.1, (now - prevTime) / 1000);
       prevTime = now;
       if (!document.hidden && frames.size > 0) {
-        floatIdx += dir * dt * LOOP_FPS;
-        if (floatIdx >= safeTotal - 1) {
-          floatIdx = safeTotal - 1;
-          dir = -1;
-        } else if (floatIdx <= 0) {
-          floatIdx = 0;
-          dir = 1;
-        }
-        const snapped = Math.round(floatIdx / step) * step;
-        const target = Math.max(0, Math.min(safeTotal - 1, snapped));
-        if (target !== lastDraw) {
-          let best = -1;
-          let bestDist = Infinity;
-          for (const key of frames.keys()) {
-            const d = Math.abs(key - target);
-            if (d < bestDist) {
-              bestDist = d;
-              best = key;
+        // Strictly one-way forward loop with seamless tail->head alpha dissolve (NO boomerang reverse)
+        floatIdx = (floatIdx + dt * LOOP_FPS) % effectiveLoopLen;
+        const primaryRaw = LOOP_CROSSFADE_FRAMES + floatIdx;
+        const primarySnapped = Math.min(
+          safeTotal - 1,
+          Math.max(0, Math.round(primaryRaw / step) * step)
+        );
+        const tailStart = effectiveLoopLen - LOOP_CROSSFADE_FRAMES;
+        const inFade = floatIdx >= tailStart && LOOP_CROSSFADE_FRAMES > 0;
+        const alpha = inFade
+          ? Math.max(0, Math.min(1, (floatIdx - tailStart) / LOOP_CROSSFADE_FRAMES))
+          : 0;
+        const blendTarget = inFade
+          ? Math.min(
+              safeTotal - 1,
+              Math.max(0, Math.round((floatIdx - tailStart) / step) * step)
+            )
+          : -1;
+        const drawKey = inFade
+          ? `${primarySnapped}:${blendTarget}:${Math.round(alpha * 20)}`
+          : `${primarySnapped}`;
+        if (drawKey !== lastDrawKey) {
+          const baseIdx = findNearest(primarySnapped);
+          if (baseIdx !== -1) {
+            ctx.globalAlpha = 1;
+            drawCover(ctx, frames.get(baseIdx)!, cw, ch);
+            if (inFade && alpha > 0.02 && blendTarget !== -1) {
+              const overIdx = findNearest(blendTarget);
+              if (overIdx !== -1) {
+                ctx.globalAlpha = alpha;
+                drawCover(ctx, frames.get(overIdx)!, cw, ch);
+                ctx.globalAlpha = 1;
+              }
             }
-          }
-          if (best !== -1) {
-            drawCover(ctx, frames.get(best)!, cw, ch);
-            lastDraw = target;
+            lastDrawKey = drawKey;
           }
         }
       }

@@ -31,10 +31,10 @@ describe("Scenic Courtyard Registry & 3-Mode Comparison Engine (v5.1)", () => {
     expect(oliveScrub?.videoSrc).toBe("/media/olive_terrace/scrub_g1.mp4");
 
     expect(nileAmbient?.renderMode).toBe("video-ambient");
-    expect(nileAmbient?.videoSrc).toBe("/media/nile_canal/ambient_loop.mp4");
+    expect(nileAmbient?.videoSrc).toBe("/media/nile_canal/ambient_loop.mp4?v=oneway2");
 
     expect(oliveAmbient?.renderMode).toBe("video-ambient");
-    expect(oliveAmbient?.videoSrc).toBe("/media/olive_terrace/ambient_loop.mp4");
+    expect(oliveAmbient?.videoSrc).toBe("/media/olive_terrace/ambient_loop.mp4?v=oneway2");
 
     expect(terrace?.renderMode).toBe("frames");
     expect(terrace?.showSkyHalo).toBe(true);
