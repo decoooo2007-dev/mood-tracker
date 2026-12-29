@@ -617,10 +617,10 @@ function SonyHeroScrollStage({
   const heroScale = useTransform(scrollYProgress, [0, 0.62, 1], [1, 0.88, 0.88]);
   const heroRadius = useTransform(scrollYProgress, [0, 0.62, 1], [0, 32, 32]);
   const heroY = useTransform(scrollYProgress, [0, 0.62, 1], [0, -24, -24]);
-  const heroUiOpacity = useTransform(scrollYProgress, [0.3, 0.58], [1, 0.2]);
+  const heroUiOpacity = useTransform(scrollYProgress, [0.22, 0.44], [1, 0]);
 
-  const curtainY = useTransform(scrollYProgress, [0.22, 0.78, 1], ["48%", "0%", "0%"]);
-  const curtainOpacity = useTransform(scrollYProgress, [0.22, 0.52, 0.78], [0, 0.92, 1]);
+  const curtainY = useTransform(scrollYProgress, [0.32, 0.78, 1], ["48%", "0%", "0%"]);
+  const curtainOpacity = useTransform(scrollYProgress, [0.32, 0.56, 0.78], [0, 0.92, 1]);
 
   return (
     <section
@@ -658,7 +658,7 @@ function SonyHeroScrollStage({
           <m.div
             style={{ opacity: heroUiOpacity }}
             className={`relative z-10 h-full w-full flex flex-col items-center justify-center px-4 pt-32 pb-10 ${
-              heroInteractive ? "pointer-events-auto" : "pointer-events-none"
+              heroInteractive ? "pointer-events-auto visible" : "pointer-events-none invisible"
             }`}
           >
             <HeroCheckInPanel
@@ -1067,25 +1067,25 @@ function DepthTunnelScrollStage({
   const archScale = useTransform(scrollYProgress, [0, 0.72, 1], [1.0, 2.35, 2.8]);
   const archOpacity = useTransform(scrollYProgress, [0, 0.65, 0.9], [0.95, 0.4, 0]);
 
-  const card0Opacity = useTransform(scrollYProgress, [0, 0.22, 0.31], [1, 1, 0]);
-  const card0Scale = useTransform(scrollYProgress, [0, 0.31], [1, 1.14]);
+  const card0Opacity = useTransform(scrollYProgress, [0, 0.22, 0.31, 1], [1, 1, 0, 0]);
+  const card0Scale = useTransform(scrollYProgress, [0, 0.31, 1], [1, 1.14, 1.14]);
 
   const card1Opacity = useTransform(
     scrollYProgress,
-    [0.34, 0.42, 0.58, 0.66],
-    [0, 1, 1, 0]
+    [0, 0.34, 0.42, 0.58, 0.66, 1],
+    [0, 0, 1, 1, 0, 0]
   );
   const card1Scale = useTransform(
     scrollYProgress,
-    [0.34, 0.5, 0.66],
-    [0.86, 1, 1.14]
+    [0, 0.34, 0.5, 0.66, 1],
+    [0.86, 0.86, 1, 1.14, 1.14]
   );
 
-  const card2Opacity = useTransform(scrollYProgress, [0.69, 0.78, 1], [0, 1, 1]);
+  const card2Opacity = useTransform(scrollYProgress, [0, 0.69, 0.78, 1], [0, 0, 1, 1]);
   const card2Scale = useTransform(
     scrollYProgress,
-    [0.69, 0.85, 1],
-    [0.86, 1, 1.04]
+    [0, 0.69, 0.85, 1],
+    [0.86, 0.86, 1, 1.04]
   );
 
   const tunnelCards = [
@@ -1144,7 +1144,7 @@ function DepthTunnelScrollStage({
                 key={item.id}
                 aria-hidden={!isActive}
                 className={`absolute w-[min(92vw,520px)] ${
-                  isActive ? "pointer-events-auto" : "pointer-events-none"
+                  isActive ? "pointer-events-auto visible" : "pointer-events-none invisible"
                 }`}
               >
                 <m.article
@@ -1350,7 +1350,7 @@ function MaskedArchRevealScrollStage({
         {/* Opening Prompt Above/Over Portal */}
         <m.div
           style={{ opacity: heroOpacity, y: heroY }}
-          className="absolute inset-x-0 top-28 md:top-32 z-10 px-4 text-center pointer-events-none"
+          className="absolute inset-x-0 top-36 md:top-40 z-10 px-4 text-center pointer-events-none"
         >
           <span
             className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold mb-3"
@@ -1974,7 +1974,7 @@ export default function ScrollLabPage() {
 
           <nav
             aria-label={isRtl ? "أنماط التمرير" : "Scroll choreography patterns"}
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
           >
             {MODE_TABS.map((tab) => {
               const Icon = tab.icon;
